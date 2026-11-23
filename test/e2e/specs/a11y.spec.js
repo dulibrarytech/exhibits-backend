@@ -179,7 +179,7 @@ test.describe('axe-core a11y scans (WCAG 2.0/2.1/2.2 AA)', () => {
                 && getComputedStyle(pane).opacity === '1';
         });
 
-        await page.click('#add-grid-item-link');
+        await page.click('#add-grid-item-btn');
         await settled();
         await expectNoAxeViolations(page, { include: '#grid-item-modal' });
 

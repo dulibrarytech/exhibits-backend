@@ -24,6 +24,7 @@ const itemsGridModule = (function () {
     const EXHIBITS_ENDPOINTS = endpointsModule.get_exhibits_endpoints();
     let obj = {};
     let grid_item_table = null;
+    let add_item_button = null;
     let is_list_wired = false;
     let item_count = 0;
     let saved_columns = null;
@@ -347,6 +348,10 @@ const itemsGridModule = (function () {
         grid_item_list.textContent = '';
         grid_item_list.appendChild(grid_template.content);
 
+        if (add_item_button === null) {
+            add_item_button = document.querySelector('#add-grid-item-btn');
+        }
+
         // Initialize DataTable.
         grid_item_table = new DataTable('#grid-items', {
             paging: false,
@@ -360,8 +365,15 @@ const itemsGridModule = (function () {
                 infoEmpty: 'No grid items available',
                 infoFiltered: '(filtered from _MAX_ total grid items)',
                 search: 'Search grid items:'
+            },
+            layout: {
+                topEnd: add_item_button === null ? 'search' : ['search', add_item_button]
             }
         });
+
+        if (add_item_button !== null) {
+            add_item_button.hidden = false;
+        }
 
         grid_item_table.on('row-reordered', async (e, reordered_items) => {
             await reorderModule.reorder_grid_items(e, reordered_items);

@@ -97,14 +97,128 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
 
     test.describe('side menu', () => {
 
-        test('offers one Add grid item link and no links to item pages', async ({ page }) => {
+        test('has no Add grid item link and no links to item pages', async ({ page }) => {
             await open_grid_page(page);
 
-            await expect(page.locator('#add-grid-item-link')).toHaveAttribute('title', 'Add grid item');
+            await expect(page.locator('#add-grid-item-link')).toHaveCount(0);
+            await expect(page.locator('#main-menu')).not.toContainText('Add grid item');
             await expect(page.locator('#back-to-items')).toHaveAttribute('title', 'Back to Exhibit Items');
             await expect(page.locator('#preview-link a')).toHaveCount(1);
             await expect(page.locator('#logout')).toHaveCount(1);
             await expect(page.locator('#main-menu a[href*="/items/grid/item/"]')).toHaveCount(0);
+        });
+    });
+
+    test.describe('Add grid item button', () => {
+
+        test('sits to the right of the search box, level with it', async ({ page }) => {
+            await open_grid_page(page);
+
+            const button = page.locator('#add-grid-item-btn');
+            await expect(button).toBeVisible();
+            await expect(button).toHaveText(/Add grid item/);
+
+            const search = await page.locator('.dt-search input').boundingBox();
+            const placed = await button.boundingBox();
+
+            expect(placed.x).toBeGreaterThan(search.x + search.width);
+            expect(Math.abs((placed.y + placed.height / 2) - (search.y + search.height / 2))).toBeLessThanOrEqual(2);
+        });
+
+        test('comes after the search box when tabbing', async ({ page }) => {
+            await open_grid_page(page);
+
+            await page.focus('.dt-search input');
+            await page.keyboard.press('Tab');
+
+            await expect(page.locator('#add-grid-item-btn')).toBeFocused();
+        });
+
+        test('is still beside the search box, and still works, after the list is redrawn', async ({ page }) => {
+            const { items } = await open_grid_page(page);
+
+            await page.click('#add-grid-item-btn');
+            await page.click('#grid-item-tab-text');
+            await page.fill('#item-title-input .ql-editor', 'New text item');
+            await page.fill('#item-text-input .ql-editor', 'New body');
+            items.push(gridItemFixture({ uuid: NEW_ITEM, order: 3, title: 'New text item', item_type: 'text', ...MEMBERSHIP }));
+            await page.click('#grid-item-save-btn');
+
+            await expect(modal(page)).toBeHidden();
+            await expect(page.locator('table#grid-items tbody tr')).toHaveCount(3);
+            await expect(page.locator('#add-grid-item-btn')).toHaveCount(1);
+
+            const search = await page.locator('.dt-search input').boundingBox();
+            const placed = await page.locator('#add-grid-item-btn').boundingBox();
+            expect(placed.x).toBeGreaterThan(search.x + search.width);
+
+            await page.click('#add-grid-item-btn');
+            await expect(modal(page)).toBeVisible();
+            await expect(page.locator('#grid-item-modal-label')).toHaveText('Add grid item');
+        });
+
+        for (const reload of [{ name: 'quickly', delay: 0 }, { name: 'slowly', delay: 1500 }]) {
+            test(`after an add to a long grid, focus and the view go to the new item when the list reloads ${reload.name}`, async ({ page }) => {
+                const many = [];
+                for (let i = 1; i <= 30; i++) {
+                    many.push(gridItemFixture({ uuid: `g${i}`, order: i, title: `Item ${i}`, item_type: 'text', ...MEMBERSHIP }));
+                }
+                const { items } = await open_grid_page(page, { items: many });
+
+                if (reload.delay > 0) {
+                    await page.route(`**/api/v1/exhibits/${EXHIBIT_UUID}/grids/${GRID_UUID}/items**`, async (route) => {
+                        if (route.request().method() === 'GET') {
+                            await new Promise((resolve) => setTimeout(resolve, reload.delay));
+                        }
+                        await route.fallback();
+                    });
+                }
+
+                await page.click('#add-grid-item-btn');
+                await page.click('#grid-item-tab-text');
+                await page.fill('#item-title-input .ql-editor', 'New text item');
+                await page.fill('#item-text-input .ql-editor', 'New body');
+                items.push(gridItemFixture({ uuid: NEW_ITEM, order: 31, title: 'New text item', item_type: 'text', ...MEMBERSHIP }));
+                await page.click('#grid-item-save-btn');
+
+                await expect(modal(page)).toBeHidden();
+                await expect(row_menu(page, NEW_ITEM)).toBeFocused({ timeout: 10_000 });
+                await expect(page.locator(`tr[id^="${NEW_ITEM}_griditem_"]`)).toBeInViewport();
+            });
+        }
+
+        test('after an add, opening Add again and cancelling returns focus to the button', async ({ page }) => {
+            const { items } = await open_grid_page(page);
+
+            await page.click('#add-grid-item-btn');
+            await page.click('#grid-item-tab-text');
+            await page.fill('#item-title-input .ql-editor', 'New text item');
+            await page.fill('#item-text-input .ql-editor', 'New body');
+            items.push(gridItemFixture({ uuid: NEW_ITEM, order: 3, title: 'New text item', item_type: 'text', ...MEMBERSHIP }));
+            await page.click('#grid-item-save-btn');
+            await expect(row_menu(page, NEW_ITEM)).toBeFocused();
+
+            await page.click('#add-grid-item-btn');
+            await expect(modal(page)).toBeVisible();
+            await page.click('#grid-item-cancel-btn');
+
+            await expect(modal(page)).toBeHidden();
+            await expect(page.locator('#add-grid-item-btn')).toBeFocused();
+        });
+
+        test('drops under the search box on a phone, inside the card', async ({ page }) => {
+            await page.setViewportSize({ width: 375, height: 812 });
+            await open_grid_page(page);
+
+            const search = await page.locator('.dt-search input').boundingBox();
+            const placed = await page.locator('#add-grid-item-btn').boundingBox();
+            const card = await page.locator('#item-card').boundingBox();
+
+            expect(placed.y).toBeGreaterThanOrEqual(search.y + search.height);
+            expect(placed.x + placed.width).toBeLessThanOrEqual(card.x + card.width);
+
+            const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            expect(sideways).toBeLessThanOrEqual(0);
         });
     });
 
@@ -113,7 +227,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
         test('opens empty on the Media tab', async ({ page }) => {
             await open_grid_page(page);
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
 
             await expect(modal(page)).toBeVisible();
             await expect(page.locator('#grid-item-modal-label')).toHaveText('Add grid item');
@@ -129,7 +243,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
 
         test('the Text tab shows the text fields only and requires the text', async ({ page }) => {
             await open_grid_page(page);
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
 
             await page.click('#grid-item-tab-text');
 
@@ -144,7 +258,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
 
         test('the Content block tab shows the content block form', async ({ page }) => {
             await open_grid_page(page);
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
 
             await page.click('#grid-item-tab-content-block');
 
@@ -159,7 +273,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
         test('saves a text item, closes, and redraws the list', async ({ page }) => {
             const { state, items } = await open_grid_page(page);
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-text');
             await page.fill('#item-title-input .ql-editor', 'New text item');
             await page.fill('#item-text-input .ql-editor', 'New body');
@@ -192,7 +306,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
         test('saves a content block with its type', async ({ page }) => {
             const { state } = await open_grid_page(page);
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-content-block');
             await page.selectOption('#content-type', 'button');
             await page.fill('#button-text-input .ql-editor', 'Visit');
@@ -216,7 +330,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
         test('picks media in the media library pop-up, which opens on top', async ({ page }) => {
             const { state } = await open_grid_page(page);
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#pick-item-media-btn');
 
             await expect(page.locator('#media-picker-modal')).toBeVisible();
@@ -249,7 +363,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
         test('keeps the pop-up open and names the missing field', async ({ page }) => {
             const { state } = await open_grid_page(page);
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-text');
             await page.click('#grid-item-save-btn');
 
@@ -265,7 +379,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
                 item_api: { createStatus: 400, createBody: { status: 400, message: 'Please enter the quote text' } },
             });
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-text');
             await page.fill('#item-text-input .ql-editor', 'Body');
             await page.click('#grid-item-save-btn');
@@ -276,26 +390,27 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
             await expect(page.locator('#grid-item-save-btn')).toBeEnabled();
         });
 
-        test('gives a message and no pop-up to a user who may not add items', async ({ page }) => {
+        test('gives a message above the list and no pop-up to a user who may not add items', async ({ page }) => {
             await open_grid_page(page);
             await stubAuthPermissionsApi(page, { status: 403 });
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
 
-            await expect(page.locator('#message .alert-danger')).toContainText('You do not have permission to add item.');
+            await expect(page.locator('#grid-items-message .alert-danger')).toContainText('You do not have permission to add item.');
+            await expect(page.locator('#message')).toBeEmpty();
             await expect(modal(page)).toBeHidden();
         });
 
-        test('brings that message into view when the page is scrolled down to the list', async ({ page }) => {
+        test('shows that message in view when the page is scrolled down to the list', async ({ page }) => {
             await open_grid_page(page);
             await stubAuthPermissionsApi(page, { status: 403 });
             await page.locator('table#grid-items tbody tr').last().scrollIntoViewIfNeeded();
             await expect(page.locator('#message')).not.toBeInViewport();
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
 
-            await expect(page.locator('#message .alert-danger')).toContainText('You do not have permission to add item.');
-            await expect(page.locator('#message .alert-danger')).toBeInViewport({ ratio: 1 });
+            await expect(page.locator('#grid-items-message .alert-danger')).toContainText('You do not have permission to add item.');
+            await expect(page.locator('#grid-items-message .alert-danger')).toBeInViewport({ ratio: 1 });
         });
     });
 
@@ -472,7 +587,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
             await page.click('#grid-item-cancel-btn');
             await expect(modal(page)).toBeHidden();
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await expect(modal(page)).toBeVisible();
             await expect(page.locator('#grid-item-modal-label')).toHaveText('Add grid item');
             await expect(page.locator('#grid-item-tab-media')).toBeEnabled();
@@ -545,7 +660,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
 
     test.describe('closing', () => {
 
-        test('closes at once when nothing was entered and returns focus to the link', async ({ page }) => {
+        test('closes at once when nothing was entered and returns focus to the button', async ({ page }) => {
             await open_grid_page(page);
 
             let dialogs = 0;
@@ -554,12 +669,12 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
                 await dialog.accept();
             });
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-content-block');
             await page.click('#grid-item-cancel-btn');
 
             await expect(modal(page)).toBeHidden();
-            await expect(page.locator('#add-grid-item-link')).toBeFocused();
+            await expect(page.locator('#add-grid-item-btn')).toBeFocused();
             expect(dialogs).toBe(0);
         });
 
@@ -577,7 +692,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
                 }
             });
 
-            await page.click('#add-grid-item-link');
+            await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-text');
             await page.fill('#item-text-input .ql-editor', 'Typed but not saved');
 

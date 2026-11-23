@@ -34,6 +34,7 @@ const gridPageModule = (function () {
     let ids = { exhibit_id: null, grid_id: null };
     let can_edit = null;
     let pending_delete = null;
+    let added_item_id = null;
     let is_saving = false;
     let is_deleting = false;
 
@@ -254,17 +255,17 @@ const gridPageModule = (function () {
 
     async function add_item(event) {
 
-        event.preventDefault();
-
-        const link = event.currentTarget;
+        const button = event.currentTarget;
         const is_allowed = await authModule.has_permissions(['add_item', 'add_item_to_any_exhibit'], 'grid_item', ids.exhibit_id, null);
 
         if (is_allowed === false) {
-            notify(PAGE_MESSAGE, 'danger', 'You do not have permission to add item.');
+            notify(LIST_MESSAGE, 'danger', 'You do not have permission to add item.');
             return false;
         }
 
-        return gridItemModalModule.open_add(link);
+        added_item_id = null;
+
+        return gridItemModalModule.open_add(() => (added_item_id === null ? null : row_toggle(added_item_id)) || button);
     }
 
     function get_delete_refusal() {
@@ -412,6 +413,10 @@ const gridPageModule = (function () {
 
     async function on_item_saved(result) {
 
+        if (result.action === 'added') {
+            added_item_id = result.item_id || null;
+        }
+
         await itemsGridModule.display_grid_items();
         notify(LIST_MESSAGE, 'success', result.action === 'added' ? 'Grid item added' : 'Grid item saved');
 
@@ -442,7 +447,7 @@ const gridPageModule = (function () {
 
         domModule.on('#save-item-btn', 'click', save_grid);
         domModule.on('#edit-grid-btn', 'click', edit_published_grid);
-        domModule.on('#add-grid-item-link', 'click', add_item);
+        domModule.on('#add-grid-item-btn', 'click', add_item);
         domModule.on('#grid-item-list', 'click', on_row_action);
         domModule.on('#grid-item-delete-confirm-btn', 'click', confirm_delete);
         $(DELETE_MODAL).on('hidden.bs.modal', on_delete_hidden);

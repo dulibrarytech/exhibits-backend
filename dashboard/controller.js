@@ -202,9 +202,7 @@ const NAV_CONFIGS = {
             label: 'Back to Exhibit Items',
             nav_path: '/items?exhibit_id={exhibit_id}'
         },
-        links: [
-            { id: 'add-grid-item-link', label: 'Add grid item', icon: 'fa fa-plus' }
-        ]
+        links: []
     },
 
     grid_item_form: {

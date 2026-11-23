@@ -150,7 +150,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         await expect(page.locator('#grid-text-input .ql-editor'))
             .toHaveText(/host grid/, { timeout: 10_000 });
 
-        await page.click('#add-grid-item-link');
+        await page.click('#add-grid-item-btn');
         await expect(page.locator('#grid-item-modal')).toBeVisible();
         await page.click('#grid-item-tab-text');
         await page.fill('#item-text-input .ql-editor', marker);
@@ -189,7 +189,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         await expect(page.locator('#grid-text-input .ql-editor'))
             .toHaveText(/host grid/, { timeout: 10_000 });
 
-        await page.click('#add-grid-item-link');
+        await page.click('#add-grid-item-btn');
         await expect(page.locator('#grid-item-modal')).toBeVisible();
         await page.click('#grid-item-tab-content-block');
         await page.selectOption('#content-type', 'quote');

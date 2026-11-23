@@ -98,7 +98,7 @@ test.describe('Grid items — minimum-items advisory', () => {
 
         await expect(page.locator('#grid-min-items-status .alert-warning')).toContainText('1 of 2 added');
 
-        await page.click('#add-grid-item-link');
+        await page.click('#add-grid-item-btn');
         await page.click('#grid-item-tab-text');
         await page.fill('#item-text-input .ql-editor', 'Second item');
 
