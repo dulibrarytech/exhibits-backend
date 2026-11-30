@@ -293,6 +293,8 @@ test.describe('Grids and grid items CRUD (live)', () => {
         expect(check.body).toContain(updated);
 
         await expect.poll(async () => JSON.parse((await apiGet(request, item_path)).body).data.is_locked).toBe(0);
+        await expect(page.locator('#grid-items-message .alert-success')).toContainText('Grid item saved');
+        await expect(row.locator('.fa-lock')).toHaveCount(0);
     });
 
     test('deletes a grid item after confirming in the pop-up', async ({ page, request }) => {

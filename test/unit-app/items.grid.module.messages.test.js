@@ -60,6 +60,16 @@ describe('itemsGridModule.show_message', () => {
         expect(text_of('#message')).toBe('danger: Stays');
     });
 
+    it('does not let a message that was held back cancel the removal of an earlier one', () => {
+        itemsGridModule.show_message('success', 'Saved', 3000);
+        domModule.set_alert = () => false;
+        itemsGridModule.show_message('danger', 'Held back');
+
+        vi.advanceTimersByTime(3000);
+
+        expect(text_of('#grid-items-message')).toBe('');
+    });
+
     it('does not let an earlier message take a later one away with it', () => {
         itemsGridModule.show_message('success', 'First', 3000);
         vi.advanceTimersByTime(1000);

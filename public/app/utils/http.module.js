@@ -39,14 +39,19 @@ const httpModule = (function() {
     obj.req = async function(request) {
 
         try {
-            return await HTTP(request);
+            const response = await HTTP(request);
+
+            if (response.status === 401) {
+                authModule.session_expired();
+            }
+
+            return response;
         } catch (error) {
 
-            // 401 Unauthorized: session expired — redirect to auth.
             // Use optional chaining so a missing error.response (network error,
             // aborted request) doesn't itself throw a TypeError.
             if (error.response?.status === 401) {
-                authModule.redirect_to_auth();
+                authModule.session_expired();
                 return;
             }
 

@@ -36,7 +36,14 @@ const homeModule = (function () {
         const handshake_token = helperModule.get_parameter_by_name('t');
 
         if ((handshake_token !== null && handshake_token !== '') || authModule.check_user_auth_data() === false) {
-            await authModule.get_auth_user_data();
+
+            const is_signed_in = await authModule.get_auth_user_data();
+            const saved_page = is_signed_in === true ? authModule.take_saved_page() : null;
+
+            if (saved_page !== null) {
+                window.location.replace(saved_page);
+                return;
+            }
         }
 
         await exhibitsModule.init();

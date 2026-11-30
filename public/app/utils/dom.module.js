@@ -363,7 +363,13 @@ const domModule = (function () {
      */
     obj.set_alert = function(target, type, message) {
         const el = (typeof target === 'string') ? document.querySelector(target) : target;
-        if (!el) return;
+        if (!el) return false;
+
+        const is_session_expired = typeof authModule !== 'undefined' && authModule.is_session_expired();
+
+        if (is_session_expired && type !== 'success' && type !== 'info') {
+            return false;
+        }
 
         const icon_map = {
             danger:  'fa-exclamation-circle',
@@ -396,6 +402,8 @@ const domModule = (function () {
         alert_div.appendChild(document.createTextNode(' ' + (message || '')));
 
         el.appendChild(alert_div);
+
+        return true;
     };
 
     /**

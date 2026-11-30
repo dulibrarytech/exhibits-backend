@@ -25,6 +25,7 @@ const authModule = (function () {
     // null even on a cold cache (first login) — no broken `null/...` redirects.
     const APP_PATH = endpointsModule.get_app_path();
     const init_endpoints = endpointsModule.init();
+    const RETURN_KEY = 'exhibits_return_to';
 
     /*
      * The dashboard's own storage keys. clear() removes only these: other
@@ -35,7 +36,8 @@ const authModule = (function () {
     const SESSION_STORAGE_KEYS = [
         'exhibits_token',
         'exhibits_user',
-        'exhibits_endpoints_refresh_attempted'
+        'exhibits_endpoints_refresh_attempted',
+        RETURN_KEY
     ];
 
     const LOCAL_STORAGE_KEYS = [
@@ -49,6 +51,8 @@ const authModule = (function () {
     ];
 
     let obj = {};
+    let session_has_expired = false;
+    let unsaved_check = () => false;
 
     obj.get_user_token = function () {
 
@@ -1100,6 +1104,183 @@ const authModule = (function () {
         }, 4000);
     };
 
+    function remember_page() {
+
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('t');
+            window.sessionStorage.setItem(RETURN_KEY, url.pathname + url.search);
+        } catch (error) {
+            console.error('Unable to remember the current page:', error.message);
+        }
+    }
+
+    function sign_in_link() {
+
+        const link = document.createElement('a');
+        const icon = document.createElement('i');
+
+        link.className = 'btn btn-primary btn-sm my-1';
+        link.href = `${APP_PATH}/auth/login`;
+        icon.className = 'fa fa-sign-in';
+        icon.setAttribute('aria-hidden', 'true');
+        link.append(icon, '  Sign in');
+
+        link.addEventListener('click', function (event) {
+
+            if (unsaved_check() === true && window.confirm('Leave without saving your changes?') === false) {
+                event.preventDefault();
+                return;
+            }
+
+            remember_page();
+        });
+
+        return link;
+    }
+
+    function warning_icon() {
+        const icon = document.createElement('i');
+        icon.className = 'fa fa-exclamation-triangle';
+        icon.setAttribute('aria-hidden', 'true');
+        return icon;
+    }
+
+    function show_notice(container, has_unsaved_changes) {
+
+        const variant = has_unsaved_changes ? 'unsaved' : 'expired';
+
+        if (container.dataset.notice === variant) {
+            return false;
+        }
+
+        const alert = document.createElement('div');
+        alert.setAttribute('role', 'alert');
+
+        if (has_unsaved_changes) {
+            const lead = document.createElement('p');
+            const strong = document.createElement('strong');
+            const hint = document.createElement('p');
+
+            alert.className = 'alert alert-warning mb-0';
+            lead.className = 'mb-2';
+            strong.textContent = 'Your session has expired, so your changes were not saved.';
+            lead.append(warning_icon(), ' ', strong);
+            hint.className = 'mb-2';
+            hint.textContent = 'Copy any text you want to keep, then sign in again.';
+            alert.append(lead, hint, sign_in_link());
+        } else {
+            const text = document.createElement('span');
+
+            alert.className = 'alert alert-warning mb-0 d-flex flex-wrap align-items-center';
+            text.className = 'mr-3 my-1';
+            text.append(warning_icon(), ' Your session has expired. Sign in again to continue.');
+            alert.append(text, sign_in_link());
+        }
+
+        container.dataset.notice = variant;
+        container.textContent = '';
+        container.appendChild(alert);
+
+        return true;
+    }
+
+    function notice_in(parent, is_sticky) {
+
+        let container = parent.querySelector(':scope > .session-notice');
+
+        if (container === null) {
+            container = document.createElement('div');
+            container.className = 'session-notice';
+            container.style.marginBottom = '1rem';
+
+            if (is_sticky) {
+                const header = document.querySelector('nav.fixed-top');
+                container.style.position = 'sticky';
+                container.style.top = `${header === null ? 0 : header.getBoundingClientRect().height}px`;
+                container.style.zIndex = '3';
+            }
+
+            parent.insertBefore(container, parent.firstChild);
+        }
+
+        return container;
+    }
+
+    obj.is_session_expired = function () {
+        return session_has_expired;
+    };
+
+    obj.set_unsaved_check = function (check) {
+        unsaved_check = check;
+    };
+
+    obj.session_expired = function () {
+
+        session_has_expired = true;
+
+        const main = document.querySelector('main');
+
+        if (main !== null) {
+            show_notice(notice_in(main, true), false);
+        }
+
+        const bodies = document.querySelectorAll('.modal.show .modal-body');
+
+        if (bodies.length > 0) {
+            const body = bodies[bodies.length - 1];
+
+            if (show_notice(notice_in(body, false), unsaved_check() === true)) {
+                body.scrollTop = 0;
+            }
+        }
+    };
+
+    obj.take_saved_page = function () {
+
+        try {
+            const saved = window.sessionStorage.getItem(RETURN_KEY);
+            window.sessionStorage.removeItem(RETURN_KEY);
+
+            if (typeof saved !== 'string' || saved === '') {
+                return null;
+            }
+
+            const url = new URL(saved, window.location.origin);
+
+            if (url.origin !== window.location.origin || !url.pathname.startsWith(`${APP_PATH}/`)) {
+                return null;
+            }
+
+            return url.pathname + url.search;
+
+        } catch (error) {
+            console.error('Unable to read the saved page:', error.message);
+            return null;
+        }
+    };
+
+    function session_end_time() {
+
+        try {
+            const stored = JSON.parse(window.sessionStorage.getItem('exhibits_token'));
+            const payload = stored.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            const claims = JSON.parse(window.atob(payload));
+            return typeof claims.exp === 'number' ? claims.exp * 1000 : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function check_session() {
+
+        const end_time = session_end_time();
+
+        if (end_time !== null && Date.now() >= end_time) {
+            obj.session_expired();
+        }
+    }
+
     obj.clear = function () {
 
         const remove_keys = function (storage_name, keys) {
@@ -1120,6 +1301,14 @@ const authModule = (function () {
     };
 
     obj.init = function () {};
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            check_session();
+        }
+    });
+
+    window.addEventListener('focus', check_session);
 
     return obj;
 

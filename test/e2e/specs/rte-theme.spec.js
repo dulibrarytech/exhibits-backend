@@ -311,6 +311,7 @@ test.describe('RTE theme — the selected item style preset is mirrored on the e
             record: gridRecordFixture({ uuid: GRID_UUID, styles: 'item1' }),
         });
         await page.goto(`${APP_PATH}/items/grid/edit?exhibit_id=${EXHIBIT_UUID}&item_id=${GRID_UUID}`);
+        await expect(page.locator('#grid-internal-name-input')).toHaveValue('Sample grid internal name');
         await expect(page.locator('#item-style-item1')).toBeChecked();
 
         await expect.poll(() => inline_theme(page, 'grid-text-input').then((t) => t.fontFamily)).toBe('"IBM Plex Mono"');

@@ -53,14 +53,13 @@ const itemsGridModule = (function () {
 
         const target = document.querySelector(selector);
 
-        if (target === null) {
+        if (target === null || domModule.set_alert(target, type, text) === false) {
             return;
         }
 
         const serial = (message_serials.get(target) || 0) + 1;
 
         message_serials.set(target, serial);
-        domModule.set_alert(target, type, text);
         reveal(target);
 
         if (dismiss_after > 0) {
@@ -458,25 +457,30 @@ const itemsGridModule = (function () {
                 }
             });
 
-            if (response.status === 200) {
-
+            if (response && response.status === 200) {
                 await obj.display_grid_items();
+                return false;
+            }
 
-            } else if (response.status === 403) {
+            if (response && response.status === 403) {
                 obj.show_message('danger', 'You do not have permission to publish this record.', 5000);
+                return false;
             }
 
             // 422: publish refused by a server-side rule (e.g. the parent
             // grid is not published). Show the server's message and leave it
             // on screen — it is actionable, not a passing notice.
-            if (response.status === 422) {
+            if (response && response.status === 422) {
                 const server_message = response.data?.message ?? 'Unable to publish grid item';
                 obj.show_message('warning', server_message);
+                return false;
             }
 
-            if (response.status === 500) {
-                obj.show_message('danger', response.data.message);
-            }
+            const failure_message = response?.data?.message;
+
+            obj.show_message('danger', typeof failure_message === 'string' && failure_message.length > 0
+                ? failure_message
+                : 'Unable to publish the grid item. Please try again.');
 
             return false;
 
@@ -528,16 +532,20 @@ const itemsGridModule = (function () {
             }
 
             if (response !== undefined && response.status === 200) {
-
                 await obj.display_grid_items();
-
-            } else if (response === undefined) {
-                obj.show_message('danger', 'You do not have permission to unpublish this record.', 5000);
+                return false;
             }
 
             if (response !== undefined && response.status === 204) {
                 obj.show_message('warning', 'Unable to unpublish grid item', 5000);
+                return false;
             }
+
+            const failure_message = response?.data?.message;
+
+            obj.show_message('danger', typeof failure_message === 'string' && failure_message.length > 0
+                ? failure_message
+                : 'Unable to unpublish the grid item. Please try again.');
 
             return false;
 

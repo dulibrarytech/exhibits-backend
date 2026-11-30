@@ -623,7 +623,12 @@ const gridItemModalModule = (function () {
             if (response && response.status === 201) {
 
                 saved_snapshot = read_snapshot();
+
+                const released = state.is_locked_by_me === true ? lockModule.release_grid_item(item_ids()) : null;
+                state.is_locked_by_me = false;
+
                 $(MODAL).modal('hide');
+                await released;
 
                 if (typeof on_saved === 'function') {
                     await on_saved({
@@ -665,15 +670,17 @@ const gridItemModalModule = (function () {
         }
     }
 
+    function has_changes() {
+        return state.mode !== 'details' && read_snapshot() !== saved_snapshot;
+    }
+
     function request_close() {
 
         if (state.is_saving === true) {
             return false;
         }
 
-        const has_changes = state.mode !== 'details' && read_snapshot() !== saved_snapshot;
-
-        if (has_changes && window.confirm('Discard the changes to this grid item?') === false) {
+        if (has_changes() && window.confirm('Discard the changes to this grid item?') === false) {
             return false;
         }
 
@@ -738,6 +745,11 @@ const gridItemModalModule = (function () {
 
         itemsCommonGridItemFormModule.set_message_selector(MESSAGE);
         itemsCommonContentBlockGridItemFormModule.set_message_selector(MESSAGE);
+
+        authModule.set_unsaved_check(function () {
+            const modal = element(MODAL);
+            return modal !== null && modal.classList.contains('show') && has_changes();
+        });
 
         mediaPickerModule.init();
 

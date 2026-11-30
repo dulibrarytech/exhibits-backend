@@ -7,7 +7,7 @@
 <script>
     (function () {
         try {
-            ['exhibits_token', 'exhibits_user', 'exhibits_endpoints_refresh_attempted'].forEach(function (key) {
+            ['exhibits_token', 'exhibits_user', 'exhibits_endpoints_refresh_attempted', 'exhibits_return_to'].forEach(function (key) {
                 window.sessionStorage.removeItem(key);
             });
         } catch (e) {
