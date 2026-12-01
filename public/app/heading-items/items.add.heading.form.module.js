@@ -149,6 +149,15 @@ const itemsAddHeadingFormModule = (function () {
         }
     };
 
+    obj.fetch_and_populate_styles = async function() {
+        const el = document.querySelector('#item-heading-type-input');
+        const val = el?.value?.trim();
+
+        if (['heading', 'subheading'].includes(val)) {
+            itemsCommonHeadingFormModule.fetch_and_populate_styles(val);
+        }
+    };
+
     /**
      * Gracefully redirect to edit page (prevents back button to create page)
      */
@@ -312,6 +321,12 @@ const itemsAddHeadingFormModule = (function () {
 
         exhibitsModule.set_exhibit_title(exhibit_id);
         domModule.on('#save-heading-btn', 'click', itemsAddHeadingFormModule.create_heading_record);
+
+        // recreate styles options when selecting heading type
+        domModule.on('#item-heading-type-input', 'change', itemsAddHeadingFormModule.fetch_and_populate_styles);
+
+        // in case type is filled during refreshed
+        await itemsAddHeadingFormModule.fetch_and_populate_styles();
     };
 
     return obj;

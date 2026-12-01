@@ -447,8 +447,9 @@ const exhibitsAddFormModule = (function () {
 
             // ── Style fields — clear all color inputs, pickers, font sizes, font selects ──
             const style_sections = [
-                'introduction', 'navigation', 'heading1', 'accent1', 'item1',
-                'heading2', 'heading3', 'accent2', 'accent3', 'item2', 'item3'
+                'introduction', 'navigation', 'heading1', 'subheading1', 'accent1', 'item1',
+                'heading2', 'heading3', 'subheading2', 'subheading3', 'accent2', 'accent3',
+                'item2', 'item3', 'item4'
             ];
 
             for (const key of style_sections) {

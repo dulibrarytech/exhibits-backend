@@ -935,15 +935,6 @@ const helperModule = (function () {
             row.appendChild(name);
             container.appendChild(row);
         });
-
-        // There is no "None" option — default-check the first preset (e.g.
-        // "Item Style 1") so the radiogroup always has a selection. Edit forms
-        // re-check the saved preset afterwards via check_item_style_option.
-        const preset_radios = container.querySelectorAll('input[name="styles"]');
-
-        if (preset_radios.length && !container.querySelector('input[name="styles"]:checked')) {
-            preset_radios[0].checked = true;
-        }
     };
 
     /**
@@ -972,11 +963,6 @@ const helperModule = (function () {
                     break;
                 }
             }
-        }
-
-        // Empty or unknown value — fall back to the first preset.
-        if (!checked) {
-            radios[0].checked = true;
         }
 
         // A programmatic check fires no change event; mirror the preset here.

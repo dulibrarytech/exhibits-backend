@@ -592,7 +592,7 @@ const mediaLibraryModule = (function() {
             <div class="dropdown" style="display: inline-block; position: relative;">
                 <button type="button" 
                         class="btn btn-link p-0 border-0 media-actions-toggle" 
-                        style="color: #6c757d; font-size: 1.25rem; line-height: 1; background: none;"
+                        style="color: #6c757d; font-size: 1.25rem; line-height: 1; background: none; anchor-name: --${uuid}-actions;"
                         data-toggle="dropdown"
                         data-bs-toggle="dropdown"
                         aria-haspopup="true"
@@ -601,7 +601,10 @@ const mediaLibraryModule = (function() {
                         title="Actions">
                     <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
                 </button>
-                <div class="dropdown-menu media-actions-menu" aria-label="Actions menu for ${escaped_name}">
+                <div class="dropdown-menu media-actions-menu"
+                    aria-label="Actions menu for ${escaped_name}"
+                    style="position-anchor: --${uuid}-actions;"
+                >
                     ${play_action_html}
                     <a class="dropdown-item btn-edit-media"
                        href="#"

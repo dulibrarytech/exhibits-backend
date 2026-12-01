@@ -28,6 +28,7 @@ const RESET_STYLE_SECTIONS = [
     'heading3',
     'item2',
     'item3',
+    'item4',
 ];
 
 function build_section_fragment(key) {

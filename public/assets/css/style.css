@@ -698,17 +698,52 @@ header .form-inline {
           transform: none !important; }
 
 /*
- * Kebab (row action) menus on the list pages open to the left of their toggle,
- * top-aligned, so the open menu never covers it (#208). The rule above stops
- * Popper positioning dropdowns; !important beats the inline top/left it still sets.
+ * Kebab (row action) menus on the list pages open to the left of their toggle.
+ * If position-anchor is supported, we use that with a fixed position to make the menu
+ * overflow the table (necessary because the table uses "overflow-x: auto")
+ *
+ * If position-anchor isn't supported, we do some slightly hacky shit to make the bottom
+ * rows' menus align their bottoms with the toggle button instead of their tops. Tried to
+ * account for edge cases in less-than-ideal ways, but there might still be some :P
  */
-.exhibit-actions-menu.dropdown-menu,
-.item-actions-menu.dropdown-menu,
-.media-actions-menu.dropdown-menu {
-  top: 0 !important;
-  right: 100% !important;
-  left: auto !important;
-  margin-top: 0; }
+@supports (position-anchor: --menu-toggle) {
+  .exhibit-actions-menu.dropdown-menu,
+  .item-actions-menu.dropdown-menu,
+  .media-actions-menu.dropdown-menu {
+    position: fixed !important;
+    top: anchor(top) !important;
+    left: anchor(left) !important;
+    transform: translateX(-100%) !important;
+  }
+}
+
+@supports not (position-anchor: --menu-toggle) {
+  .exhibit-actions-menu.dropdown-menu,
+  .item-actions-menu.dropdown-menu,
+  .media-actions-menu.dropdown-menu {
+    top: 0;
+    right: 100% !important;
+    left: auto !important;
+    margin-top: 0;
+  }
+
+  tr:nth-last-of-type(-n + 2):not(:first-of-type) .exhibit-actions-menu.dropdown-menu,
+  tr:nth-last-of-type(-n + 2):not(:first-of-type) .item-actions-menu.dropdown-menu,
+  tr:nth-last-of-type(-n + 2):not(:first-of-type) .media-actions-menu.dropdown-menu {
+      bottom: 0 !important;
+      top: auto !important;
+  }
+
+  tr:nth-last-of-type(-n + 2):first-of-type .exhibit-actions-menu.dropdown-menu,
+  tr:nth-last-of-type(-n + 2):first-of-type .item-actions-menu.dropdown-menu,
+  tr:nth-last-of-type(-n + 2):first-of-type .media-actions-menu.dropdown-menu {
+    position: fixed !important;
+    top: auto !important;
+    right: auto !important;
+    left: auto !important;
+    transform: translateX(-100%) translateY(-1.3rem) !important;
+  }
+}
 
 .user-area {
   float: right;

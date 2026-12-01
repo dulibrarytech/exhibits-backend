@@ -9,21 +9,31 @@ const styleSections = [
     // 'template' ("Exhibit") section removed 2026-07-02 — exhibit-level styles are
     // no longer collected; Exhibit Introduction is now first (and default-open,
     // since the accordion opens index 0 of the required group).
-    { key: 'introduction', label: 'Exhibit Introduction', required: true, group: 'required' },
-    { key: 'navigation', label: 'Navigation Menu', required: true, group: 'required' },
-    { key: 'heading1', label: 'Heading Style 1', required: true, group: 'required' },
-    { key: 'item1', label: 'Item Style 1', required: true, group: 'required' },
-    { key: 'accent1', label: 'Accent Style 1', required: true, group: 'required' },
-    { key: 'heading2', label: 'Heading Style 2', required: false, group: 'optional' },
-    { key: 'heading3', label: 'Heading Style 3', required: false, group: 'optional' },
-    { key: 'item2', label: 'Item Style 2', required: false, group: 'optional' },
-    { key: 'item3', label: 'Item Style 3', required: false, group: 'optional' },
-    { key: 'accent2', label: 'Accent Style 2', required: false, group: 'optional' },
-    { key: 'accent3', label: 'Accent Style 3', required: false, group: 'optional' }
+    { key: 'introduction', type: 'introduction', label: 'Exhibit Introduction', required: true, group: 'required' },
+    { key: 'navigation', type: 'navigation', label: 'Navigation Menu', required: true, group: 'required' },
+    { key: 'heading1', type: 'heading', label: 'Heading Style 1', required: true, group: 'required' },
+    { key: 'subheading1', type: 'subheading', label: 'Subheading Style 1', required: true, group: 'required' },
+    { key: 'item1', type: 'item', label: 'Item Style 1', required: true, group: 'required' },
+    { key: 'accent1', type: 'accent', label: 'Accent Style 1', required: true, group: 'required' },
+    { key: 'heading2', type: 'heading', label: 'Heading Style 2', required: false, group: 'optional' },
+    { key: 'heading3', type: 'heading', label: 'Heading Style 3', required: false, group: 'optional' },
+    { key: 'subheading2', type: 'subheading', label: 'Subheading Style 2', required: true, group: 'optional' },
+    { key: 'subheading3', type: 'subheading', label: 'Subheading Style 3', required: true, group: 'optional' },
+    { key: 'item2', type: 'item', label: 'Item Style 2', required: false, group: 'optional' },
+    { key: 'item3', type: 'item', label: 'Item Style 3', required: false, group: 'optional' },
+    { key: 'item4', type: 'item', label: 'Item Style 4', required: false, group: 'optional' },
+    { key: 'accent2', type: 'accent', label: 'Accent Style 2', required: false, group: 'optional' },
+    { key: 'accent3', type: 'accent', label: 'Accent Style 3', required: false, group: 'optional' }
 ];
 
 const requiredSections = styleSections.filter(s => s.group === 'required');
 const optionalSections = styleSections.filter(s => s.group === 'optional');
+const fontSizes = {
+    introduction: { min: 18, max: 22, default: 20 },
+    heading:      { min: 32, max: 40, default: 36 },
+    subheading:   { min: 24, max: 32, default: 28 },
+    item:         { min: 18, max: 20, default: 18 },
+};
 %>
 
 <div id="exhibit-styles-card" class="card">
@@ -138,22 +148,17 @@ const optionalSections = styleSections.filter(s => s.group === 'optional');
                             </div>
                             <% } %>
                         </div>
-                        <% if (!section.key.includes('accent')) { %>
+                        <% if (!section.key.includes('accent') && !section.key.includes('navigation')) { %>
                         <div class="row">
                             <div class="col-md-6 style-field mb-3">
                                 <label for="<%= section.key %>-font-size">Font Size</label>
-                                <div class="input-group">
-                                    <input type="number"
-                                           class="form-control"
-                                           id="<%= section.key %>-font-size"
-                                           name="<%= section.key %>_font_size"
-                                           placeholder=""
-                                           min="1"
-                                           max="120">
-                                    <div class="input-group-append">
-                                        <span class="input-group-text">px</span>
-                                    </div>
-                                </div>
+                                <select class="form-control" autocomplete="off"
+                                        id="<%= section.key %>-font-size"
+                                        name="<%= section.key %>_font_size">
+                                    <% for (let i = fontSizes[section.type].min; i <= fontSizes[section.type].max; i++) { %>
+                                    <option value="<%= i %>" <% if (fontSizes[section.type].default === i) { %>selected<% } %> ><%= i %></option>
+                                    <% } %>
+                                </select>
                             </div>
                             <div class="col-md-6 style-field mb-3">
                                 <label for="<%= section.key %>-font">Font</label>
@@ -307,18 +312,13 @@ const optionalSections = styleSections.filter(s => s.group === 'optional');
                         <div class="row">
                             <div class="col-md-6 style-field mb-3">
                                 <label for="<%= section.key %>-font-size">Font Size</label>
-                                <div class="input-group">
-                                    <input type="number"
-                                           class="form-control"
-                                           id="<%= section.key %>-font-size"
-                                           name="<%= section.key %>_font_size"
-                                           placeholder=""
-                                           min="1"
-                                           max="120">
-                                    <div class="input-group-append">
-                                        <span class="input-group-text">px</span>
-                                    </div>
-                                </div>
+                                <select class="form-control"
+                                        id="<%= section.key %>-font-size"
+                                        name="<%= section.key %>_font_size">
+                                    <% for (let i = fontSizes[section.type].min; i <= fontSizes[section.type].max; i++) { %>
+                                    <option value="<%= i %>" <% if (fontSizes[section.type].default === i) { %>selected<% } %> ><%= i %></option>
+                                    <% } %>
+                                </select>
                             </div>
                             <div class="col-md-6 style-field mb-3">
                                 <label for="<%= section.key %>-font">Font</label>

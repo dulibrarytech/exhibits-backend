@@ -295,6 +295,12 @@ const itemsCommonContentBlockFormModule = (function () {
             // Collect the selected style preset (radio "swatch chooser"); None → null.
             item_content_block.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
 
+            // Validate required heading type
+            if (!item_content_block.styles || item_content_block.styles.length === 0) {
+                show_error('Please select accent style', '#item-style-options');
+                return false;
+            }
+
             return item_content_block;
 
         } catch (error) {
