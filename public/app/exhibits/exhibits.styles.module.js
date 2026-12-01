@@ -32,14 +32,18 @@ const exhibitsStylesModule = (function () {
         'introduction',
         'navigation',
         'heading1',
+        'subheading1',
         'accent1',
         'item1',
         'heading2',
         'heading3',
+        'subheading2',
+        'subheading3',
         'accent2',
         'accent3',
         'item2',
-        'item3'
+        'item3',
+        'item4',
     ];
 
     /**
@@ -50,6 +54,7 @@ const exhibitsStylesModule = (function () {
         'introduction',
         'navigation',
         'heading1',
+        'subheading1',
         'accent1',
         'item1'
     ];
@@ -62,14 +67,18 @@ const exhibitsStylesModule = (function () {
         introduction: 'Exhibit Introduction',
         navigation: 'Navigation Menu',
         heading1: 'Heading Style 1',
+        subheading1: 'Subheading Style 1',
         accent1: 'Accent Style 1',
         item1: 'Item Style 1',
         heading2: 'Heading Style 2',
         heading3: 'Heading Style 3',
+        subheading2: 'Subheading Style 3',
+        subheading3: 'Subheading Style 2',
         accent2: 'Accent Style 2',
         accent3: 'Accent Style 3',
         item2: 'Item Style 2',
-        item3: 'Item Style 3'
+        item3: 'Item Style 3',
+        item4: 'Item Style 4'
     };
 
     /**

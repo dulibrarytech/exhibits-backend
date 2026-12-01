@@ -36,6 +36,7 @@ const STYLE_SECTIONS = [
     'accent3',
     'item2',
     'item3',
+    'item4',
 ];
 
 const REQUIRED_SECTIONS = [

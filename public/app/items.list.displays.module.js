@@ -1269,7 +1269,7 @@ const itemsListDisplayModule = (function() {
             <div class="dropdown" style="display: inline-block; position: relative;">
                 <button type="button"
                         class="btn btn-link p-0 border-0 item-actions-toggle"
-                        style="color: #6c757d; font-size: 1.25rem; line-height: 1; background: none;"
+                        style="color: #6c757d; font-size: 1.25rem; line-height: 1; background: none; anchor-name: --${opts.actions_id};"
                         data-toggle="dropdown"
                         data-bs-toggle="dropdown"
                         aria-haspopup="true"
@@ -1277,7 +1277,7 @@ const itemsListDisplayModule = (function() {
                         title="Actions">
                     <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
                 </button>
-                <div class="dropdown-menu item-actions-menu">
+                <div class="dropdown-menu item-actions-menu" style="position-anchor: --${opts.actions_id};">
                     <a class="dropdown-item"
                        href="${opts.edit_url}"
                        style="font-size: 0.875rem;">

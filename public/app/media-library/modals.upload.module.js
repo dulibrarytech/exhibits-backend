@@ -372,17 +372,12 @@ const mediaModalsModule = (function() {
             preview_html = '<i class="fa ' + type_icon + ' file-icon" aria-hidden="true"></i>';
         }
 
-        // Alt text field HTML (only for images - required)
-        let alt_text_html = '';
-
-        if (is_image) {
-            alt_text_html = '<div class="col-md-6 mb-3">' +
-                '<label class="form-label" for="file-alt-text-' + index + '">Alt Text <span class="badge badge-required">Required</span></label>' +
-                '<input type="text" class="form-control file-alt-text" id="file-alt-text-' + index + '" name="alt_text" placeholder="Describe the image for screen readers" required aria-required="true">' +
-                '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
-                '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +
-                '</div>';
-        }
+        let alt_text_html = '<div class="col-md-6 mb-3">' +
+            '<label class="form-label" for="file-alt-text-' + index + '">Alt Text <span class="badge badge-required">Required</span></label>' +
+            '<input type="text" class="form-control file-alt-text" id="file-alt-text-' + index + '" name="alt_text" placeholder="Describe the image for screen readers" required aria-required="true">' +
+            '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
+            '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +
+            '</div>';
 
         // Build the complete card HTML
         let html = '<div class="file-form-card card mb-4" data-file-index="' + index + '">';

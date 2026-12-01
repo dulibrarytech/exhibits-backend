@@ -243,16 +243,12 @@ const mediaEditModalModule = (function() {
             preview_html = '<i class="fa ' + type_icon + '" style="font-size: 80px; color: #6c757d;" aria-hidden="true"></i>';
         }
 
-        // Alt text field HTML (only for images - required)
-        let alt_text_html = '';
-        if (is_image) {
-            alt_text_html = '<div class="col-md-6 mb-3">' +
-                '<label class="form-label" for="edit-file-alt-text">Alt Text <span class="badge badge-required">Required</span></label>' +
-                '<input type="text" class="form-control" id="edit-file-alt-text" name="alt_text" value="' + escape_html(record.alt_text || '') + '" placeholder="Describe the image for screen readers" required aria-required="true">' +
-                '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
-                '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +
-                '</div>';
-        }
+        let alt_text_html = '<div class="col-md-6 mb-3">' +
+            '<label class="form-label" for="edit-file-alt-text">Alt Text <span class="badge badge-required">Required</span></label>' +
+            '<input type="text" class="form-control" id="edit-file-alt-text" name="alt_text" value="' + escape_html(record.alt_text || '') + '" placeholder="Describe the image for screen readers" required aria-required="true">' +
+            '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
+            '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +
+            '</div>';
 
         // Name field column width: full width unless image (which has alt text beside it)
         const name_col_class = is_image ? 'col-md-6' : 'col-12';

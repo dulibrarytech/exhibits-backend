@@ -87,6 +87,12 @@ const itemsCommonStandardGridFormModule = (function () {
             // Collect the selected style preset (radio "swatch chooser"); None → null.
             grid.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
 
+            // Validate required heading type
+            if (!grid.styles || grid.styles.length === 0) {
+                show_error('Please select item style', '#item-style-options');
+                return false;
+            }
+
             grid.margins = get_element_value('#margins');
             grid.text_alignment = get_element_value('#text-align');
 
@@ -116,7 +122,8 @@ const itemsCommonStandardGridFormModule = (function () {
     const STYLE_KEY_LABELS = {
         'item1': 'Item Style 1',
         'item2': 'Item Style 2',
-        'item3': 'Item Style 3'
+        'item3': 'Item Style 3',
+        'item4': 'Item Style 4'
     };
 
     /**

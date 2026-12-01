@@ -20,6 +20,9 @@
                 <button class="btn btn-primary" type="button" id="save-item-btn">
                     <i class="fa fa-save" aria-hidden="true"></i>&nbsp;&nbsp;Save
                 </button>
+                <button class="btn btn-outline-secondary ms-2" type="button" id="cancel-exhibit-btn">
+                    <i class="fa fa-times" aria-hidden="true"></i>&nbsp;&nbsp;Cancel
+                </button>
             </div>
             <div class="card-footer text-muted"><small>Grid Item</small></div>
         </div>
@@ -39,6 +42,18 @@
     navModule.wire_nav_links();
     itemsCommonGridItemFormModule.init();
     itemsAddGridItemFormModule.init();
+
+    const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
+    const grid_id = helperModule.get_parameter_by_name('grid_id');
+    const cancel_exhibit_btn = document.getElementById('cancel-exhibit-btn');
+
+    cancel_exhibit_btn.addEventListener('click', function () {
+        const confirm_cancel = confirm('Discard unsaved changes and return to the exhibit grid item list?');
+        if (!confirm_cancel) return;
+
+        // Redirect
+        window.location.href = `/exhibits-dashboard/items/grid/items?exhibit_id=${exhibit_id}&grid_id=${grid_id}`;
+    });
 </script>
 </body>
 </html>
