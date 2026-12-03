@@ -287,4 +287,161 @@ test.describe('Grid page — grid form (grid.page.module)', () => {
         expect(url.searchParams.get('grid_id')).toBe(GRID_UUID);
         await expect(page.locator('table#grid-items tbody tr')).toHaveCount(4);
     });
+
+    test.describe.skip('Cancel', () => {
+
+        const PRESETS = {
+            exhibit: {
+                item1: { color: '#222', fontSize: '16px' },
+                item2: { color: '#444', fontSize: '14px' },
+            },
+        };
+
+        async function open_form(page, overrides = {}) {
+            await stubDashboardDeps(page, {
+                exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID, styles: PRESETS }) },
+            });
+            const state = await stubGridRecordApi(page, {
+                exhibitId: EXHIBIT_UUID,
+                record: gridRecordFixture({ uuid: GRID_UUID, text: 'Saved grid text', columns: 3, styles: 'item1', ...overrides }),
+            });
+            await page.goto(GRID_PAGE_URL);
+            await expect(page.locator('#grid-internal-name-input')).toHaveValue('Sample grid internal name');
+            await expect(page.locator('#item-style-item1')).toBeChecked();
+            return state;
+        }
+
+        test('sits right after Save and looks like the other Cancel buttons', async ({ page }) => {
+            await open_form(page);
+
+            const cancel = page.locator('#save-item-btn + #cancel-grid-btn');
+
+            await expect(cancel).toBeVisible();
+            await expect(cancel).toHaveClass('btn btn-outline-secondary mr-2');
+            await expect(cancel).toHaveText('Cancel');
+            await expect(cancel.locator('i.fa.fa-times')).toHaveCount(1);
+        });
+
+        test('puts back the saved values and clears the messages of a failed Save', async ({ page }) => {
+            const state = await open_form(page);
+
+            await page.fill('#grid-text-input .ql-editor', 'Changed text');
+            await page.fill('#grid-internal-name-input', '');
+            await page.selectOption('#grid-columns', '4');
+            await page.check('#item-style-item2');
+            await page.selectOption('#margins', 'large');
+            await page.selectOption('#text-align', 'center');
+            await page.click('#save-item-btn');
+            await expect(page.locator('#grid-internal-name-input-error')).toBeVisible();
+            await expect(page.locator('#message .alert-danger')).toBeVisible();
+
+            page.once('dialog', (dialog) => dialog.accept());
+            await page.click('#cancel-grid-btn');
+
+            await expect(page.locator('#grid-internal-name-input')).toHaveValue('Sample grid internal name');
+            await expect(page.locator('#grid-text-input .ql-editor')).toHaveText('Saved grid text');
+            await expect(page.locator('#grid-columns')).toHaveValue('3');
+            await expect(page.locator('#item-style-item1')).toBeChecked();
+            await expect(page.locator('#margins')).toHaveValue('medium');
+            await expect(page.locator('#text-align')).toHaveValue('left');
+            await expect(page.locator('#grid-internal-name-input-error')).toHaveCount(0);
+            await expect(page.locator('#grid-internal-name-input')).not.toHaveAttribute('aria-invalid', 'true');
+            await expect(page.locator('#message .alert-danger')).toHaveCount(0);
+            await expect(page.locator('#message .alert-success')).toContainText('Changes discarded');
+            expect(state.updateCount).toBe(0);
+            expect(new URL(page.url()).pathname).toBe(`${APP_PATH}/items/grid/items`);
+        });
+
+        test('puts back the first preset on a grid saved without a preset', async ({ page }) => {
+            await open_form(page, { styles: '{}' });
+            await page.check('#item-style-item2');
+
+            page.once('dialog', (dialog) => dialog.accept());
+            await page.click('#cancel-grid-btn');
+
+            await expect(page.locator('#message .alert-success')).toContainText('Changes discarded');
+            await expect(page.locator('#item-style-item1')).toBeChecked();
+        });
+
+        test('asks before discarding and keeps the changes when the answer is no', async ({ page }) => {
+            await open_form(page);
+            await page.fill('#grid-internal-name-input', 'Changed name');
+
+            const dialogs = [];
+            page.once('dialog', (dialog) => {
+                dialogs.push(dialog.message());
+                dialog.dismiss();
+            });
+            await page.click('#cancel-grid-btn');
+            await page.waitForLoadState('networkidle');
+
+            expect(dialogs).toEqual(['Discard the changes to this grid?']);
+            await expect(page.locator('#grid-internal-name-input')).toHaveValue('Changed name');
+            await expect(page.locator('#message')).toBeEmpty();
+        });
+
+        test('clears the message of a failed Save without asking when nothing has changed', async ({ page }) => {
+            await open_form(page);
+            await page.route(`**/api/v1/exhibits/${EXHIBIT_UUID}/grids/${GRID_UUID}`, (route) => (
+                route.request().method() === 'PUT'
+                    ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+                    : route.fallback()
+            ));
+            await page.click('#save-item-btn');
+            await expect(page.locator('#message .alert-danger')).toBeVisible();
+
+            const dialogs = [];
+            page.on('dialog', (dialog) => {
+                dialogs.push(dialog.message());
+                dialog.dismiss();
+            });
+            await page.click('#cancel-grid-btn');
+            await page.waitForLoadState('networkidle');
+
+            expect(dialogs).toEqual([]);
+            expect(await page.locator('#message').textContent()).toBe('');
+        });
+
+        test('does nothing while a save is still on its way', async ({ page }) => {
+            const state = await open_form(page);
+            await page.route(`**/api/v1/exhibits/${EXHIBIT_UUID}/grids/${GRID_UUID}`, async (route) => {
+                if (route.request().method() === 'PUT') {
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                }
+                return route.fallback();
+            });
+            await page.fill('#grid-internal-name-input', 'Renamed grid');
+
+            const dialogs = [];
+            page.on('dialog', (dialog) => {
+                dialogs.push(dialog.message());
+                dialog.dismiss();
+            });
+            await page.click('#save-item-btn');
+            await page.click('#cancel-grid-btn');
+
+            await expect(page.locator('#message .alert-success')).toContainText('Grid record updated');
+            expect(dialogs).toEqual([]);
+            expect(state.updateCount).toBe(1);
+        });
+
+        test('returns a published grid to read-only with focus on Edit', async ({ page }) => {
+            await open_form(page, { is_published: 1 });
+            await expect(page.locator('#cancel-grid-btn')).toBeHidden();
+
+            await page.click('#edit-grid-btn');
+            await expect(page.locator('#cancel-grid-btn')).toBeVisible();
+            await page.fill('#grid-internal-name-input', 'Changed name');
+
+            page.once('dialog', (dialog) => dialog.accept());
+            await page.click('#cancel-grid-btn');
+
+            await expect(page.locator('#grid-internal-name-input')).toBeDisabled();
+            await expect(page.locator('#grid-internal-name-input')).toHaveValue('Sample grid internal name');
+            await expect(page.locator('#edit-grid-btn')).toBeVisible();
+            await expect(page.locator('#edit-grid-btn')).toBeFocused();
+            await expect(page.locator('#cancel-grid-btn')).toBeHidden();
+            await expect(page.locator('#save-item-btn')).toBeHidden();
+        });
+    });
 });

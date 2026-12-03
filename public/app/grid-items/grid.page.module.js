@@ -33,6 +33,7 @@ const gridPageModule = (function () {
     let obj = {};
     let ids = { exhibit_id: null, grid_id: null };
     let can_edit = null;
+    let form_snapshot = '';
     let pending_delete = null;
     let added_item_id = null;
     let is_saving = false;
@@ -138,14 +139,24 @@ const gridPageModule = (function () {
         itemsCommonStandardGridFormModule.set_grid_columns(record.columns);
 
         await itemsCommonStandardGridFormModule.wait_for_styles();
-
-        if (record.styles && typeof record.styles === 'string'
-            && record.styles.trim() !== '' && !record.styles.startsWith('{')) {
-            itemsCommonStandardGridFormModule.set_item_style(record.styles);
-        }
+        itemsCommonStandardGridFormModule.set_item_style(record.styles);
 
         domModule.set_value('#margins', record.margins ?? 'medium');
         domModule.set_value('#text-align', record.text_alignment ?? 'left');
+    }
+
+    function read_form_state() {
+
+        const style = document.querySelector('#item-style-options input:checked');
+
+        return JSON.stringify([
+            rteModule.get_html('grid-text-input'),
+            domModule.get_value('#grid-internal-name-input'),
+            domModule.get_value('#grid-columns'),
+            style === null ? '' : style.value,
+            domModule.get_value('#margins'),
+            domModule.get_value('#text-align')
+        ]);
     }
 
     function set_form_read_only(is_read_only) {
@@ -157,6 +168,7 @@ const gridPageModule = (function () {
         rteModule.set_enabled('grid-text-input', !is_read_only);
 
         set_hidden('#save-item-btn', is_read_only);
+        set_hidden('#cancel-grid-btn', is_read_only);
     }
 
     async function load_form() {
@@ -181,6 +193,7 @@ const gridPageModule = (function () {
         set_hidden('#edit-grid-btn', !offers_edit);
         set_hidden('#grid-published-note', !offers_edit);
         set_hidden('#grid-no-permission-note', can_edit);
+        form_snapshot = read_form_state();
 
         return true;
     }
@@ -195,6 +208,39 @@ const gridPageModule = (function () {
         if (first_field !== null) {
             first_field.focus();
         }
+    }
+
+    async function cancel_changes() {
+
+        if (is_saving === true) {
+            return false;
+        }
+
+        const has_changes = read_form_state() !== form_snapshot;
+
+        if (has_changes && window.confirm('Discard the changes to this grid?') === false) {
+            return false;
+        }
+
+        domModule.empty(PAGE_MESSAGE);
+        domModule.clear_field_error('#grid-columns', 'grid-columns-error');
+        domModule.clear_field_error('#grid-internal-name-input', 'grid-internal-name-input-error');
+
+        if (await load_form() === false) {
+            return false;
+        }
+
+        const edit_button = document.querySelector('#edit-grid-btn');
+
+        if (edit_button !== null && edit_button.hidden === false) {
+            edit_button.focus();
+        }
+
+        if (has_changes) {
+            notify(PAGE_MESSAGE, 'success', 'Changes discarded');
+        }
+
+        return true;
     }
 
     async function save_grid() {
@@ -446,6 +492,7 @@ const gridPageModule = (function () {
         });
 
         domModule.on('#save-item-btn', 'click', save_grid);
+        domModule.on('#cancel-grid-btn', 'click', cancel_changes);
         domModule.on('#edit-grid-btn', 'click', edit_published_grid);
         domModule.on('#add-grid-item-btn', 'click', add_item);
         domModule.on('#grid-item-list', 'click', on_row_action);
