@@ -26,6 +26,7 @@ const HELPER = require('../libs/helper');
 const EXHIBIT_RECORD_TASKS = require('./tasks/exhibit_record_tasks');
 const INDEXER_MODEL = require('../indexer/model');
 const LOGGER = require('../libs/log4');
+const REINDEX_COALESCER = require('./reindex_coalescer');
 const {
     is_valid_uuid,
     is_valid_user_id,    build_response,
@@ -55,6 +56,63 @@ const CONSTANTS = {
 const helper_task = new HELPER();
 const timeline_record_task = new EXHIBIT_TIMELINE_RECORD_TASKS(DB, TABLES);
 const exhibit_tasks = new EXHIBIT_RECORD_TASKS(DB, TABLES);
+
+const handle_timeline_republish = async (is_member_of_exhibit, timeline_id) => {
+
+    try {
+
+        const timeline_record = await timeline_record_task.get_timeline_record(is_member_of_exhibit, timeline_id);
+
+        if (!timeline_record || timeline_record.is_published !== CONSTANTS.PUBLICATION_STATUS.PUBLISHED) {
+            return;
+        }
+
+        REINDEX_COALESCER.schedule_reindex(`timeline:${timeline_id}`, async () => {
+            const is_indexed = await INDEXER_MODEL.reindex_timeline_record(is_member_of_exhibit, timeline_id);
+
+            if (is_indexed === true) {
+                LOGGER.module().info('INFO: [/exhibits/timelines_model (handle_timeline_republish)] Timeline re-indexed after edit.');
+            } else {
+                LOGGER.module().error('ERROR: [/exhibits/timelines_model (handle_timeline_republish)] Failed to re-index timeline');
+            }
+        });
+    } catch (error) {
+        LOGGER.module().error(`ERROR: [/exhibits/timelines_model (handle_timeline_republish)] ${error.message}`, {
+            is_member_of_exhibit,
+            timeline_id,
+            stack: error.stack
+        });
+    }
+};
+
+const handle_timeline_item_republish = async (is_member_of_exhibit, is_member_of_timeline, item_id) => {
+
+    try {
+
+        const item_record = await timeline_record_task.get_timeline_item_record(is_member_of_exhibit, is_member_of_timeline, item_id);
+
+        if (!item_record || item_record.is_published !== CONSTANTS.PUBLICATION_STATUS.PUBLISHED) {
+            return;
+        }
+
+        REINDEX_COALESCER.schedule_reindex(`timeline_item:${item_id}`, async () => {
+            const publish_result = await exports.publish_timeline_item_record(is_member_of_exhibit, is_member_of_timeline, item_id);
+
+            if (publish_result && publish_result.status === true) {
+                LOGGER.module().info('INFO: [/exhibits/timelines_model (handle_timeline_item_republish)] Timeline item re-indexed after edit.');
+            } else {
+                LOGGER.module().error('ERROR: [/exhibits/timelines_model (handle_timeline_item_republish)] Failed to re-index timeline item');
+            }
+        });
+    } catch (error) {
+        LOGGER.module().error(`ERROR: [/exhibits/timelines_model (handle_timeline_item_republish)] ${error.message}`, {
+            is_member_of_exhibit,
+            is_member_of_timeline,
+            item_id,
+            stack: error.stack
+        });
+    }
+};
 
 /**
  * Creates timeline record
@@ -211,6 +269,8 @@ exports.update_timeline_record = async (is_member_of_exhibit, timeline_id, data)
                 'Unable to update timeline record'
             );
         }
+
+        setImmediate(() => handle_timeline_republish(is_member_of_exhibit, timeline_id));
 
         const is_updated = await exhibit_tasks.update_exhibit_timestamp(is_member_of_exhibit);
 
@@ -574,6 +634,7 @@ exports.update_timeline_item_record = async (is_member_of_exhibit, is_member_of_
         data.is_member_of_exhibit = is_member_of_exhibit;
         data.is_member_of_timeline = is_member_of_timeline;
         data.uuid = item_id;
+        delete data.is_published;
 
 // Field-level validation happens in the task layer (update_timeline_item_record:
         // UPDATABLE_FIELDS whitelist via _sanitize_data + _validate_uuids +
@@ -595,6 +656,8 @@ exports.update_timeline_item_record = async (is_member_of_exhibit, is_member_of_
                 'Unable to update timeline item record'
             );
         }
+
+        setImmediate(() => handle_timeline_item_republish(is_member_of_exhibit, is_member_of_timeline, item_id));
 
         const is_updated = await exhibit_tasks.update_exhibit_timestamp(is_member_of_exhibit);
 

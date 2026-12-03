@@ -106,6 +106,7 @@ jest.mock('../../exhibits/tasks/exhibit_record_tasks', () => {
 const mockIndexerModel = {
     index_timeline_record: jest.fn().mockResolvedValue(true),
     index_timeline_item_record: jest.fn().mockResolvedValue(true),
+    reindex_timeline_record: jest.fn().mockResolvedValue(true),
     index_record: jest.fn().mockResolvedValue(true),
     delete_record: jest.fn().mockResolvedValue({ status: 204 }),
     get_indexed_record: jest.fn().mockResolvedValue({ status: 200, data: { source: { items: [] } } })
@@ -149,6 +150,7 @@ describe('Timelines Model Integration Tests', () => {
         mockExhibitRecordTask.get_exhibit_record.mockResolvedValue({ is_published: 1 });
         mockIndexerModel.index_timeline_record.mockResolvedValue(true);
         mockIndexerModel.index_timeline_item_record.mockResolvedValue(true);
+        mockIndexerModel.reindex_timeline_record.mockResolvedValue(true);
         mockIndexerModel.index_record.mockResolvedValue(true);
         mockIndexerModel.delete_record.mockResolvedValue({ status: 204 });
         mockIndexerModel.get_indexed_record.mockResolvedValue({ status: 200, data: { source: { items: [] } } });
@@ -340,6 +342,83 @@ describe('Timelines Model Integration Tests', () => {
 
             expect(result.status).toBe(500);
             expect(result.message).toBe('Unable to update timeline record');
+        });
+    });
+
+    describe('update_timeline_record on a published timeline', () => {
+
+        const save = (data) => TIMELINES_MODEL.update_timeline_record(
+            TEST_EXHIBIT_UUID,
+            TEST_TIMELINE_UUID,
+            { text: '<p>Changed</p>', ...data }
+        );
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+            mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ uuid: TEST_TIMELINE_UUID, is_published: 1 });
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('re-indexes the timeline shortly after the save, without re-publishing its items', async () => {
+            const result = await save();
+
+            expect(result.status).toBe(201);
+            expect(mockIndexerModel.reindex_timeline_record).not.toHaveBeenCalled();
+
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(mockIndexerModel.reindex_timeline_record).toHaveBeenCalledTimes(1);
+            expect(mockIndexerModel.reindex_timeline_record).toHaveBeenCalledWith(TEST_EXHIBIT_UUID, TEST_TIMELINE_UUID);
+            expect(mockIndexerModel.index_timeline_record).not.toHaveBeenCalled();
+            expect(mockIndexerModel.index_timeline_item_record).not.toHaveBeenCalled();
+        });
+
+        test('re-indexes once for several saves in quick succession', async () => {
+            await save({ text: '<p>One</p>' });
+            await jest.advanceTimersByTimeAsync(300);
+            await save({ text: '<p>Two</p>' });
+            await jest.advanceTimersByTimeAsync(300);
+            await save({ text: '<p>Three</p>' });
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(mockIndexerModel.reindex_timeline_record).toHaveBeenCalledTimes(1);
+        });
+
+        test('a save and a reorder of the same timeline in the same second share one re-index', async () => {
+            const ITEMS_MODEL = require('../../exhibits/items_model');
+
+            ITEMS_MODEL.schedule_reorder_reindex(TEST_EXHIBIT_UUID, [
+                { type: 'timeline', uuid: TEST_TIMELINE_UUID, order: 2 }
+            ]);
+
+            await save();
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(mockIndexerModel.reindex_timeline_record).toHaveBeenCalledTimes(1);
+            expect(mockIndexerModel.reindex_timeline_record).toHaveBeenCalledWith(TEST_EXHIBIT_UUID, TEST_TIMELINE_UUID);
+        });
+
+        test('leaves the index alone when the timeline is not published', async () => {
+            mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ uuid: TEST_TIMELINE_UUID, is_published: 0 });
+
+            const result = await save();
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(result.status).toBe(201);
+            expect(mockIndexerModel.reindex_timeline_record).not.toHaveBeenCalled();
+        });
+
+        test('leaves the index alone when the save fails', async () => {
+            mockTimelineRecordTask.update_timeline_record.mockResolvedValue(false);
+
+            const result = await save();
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(result.status).toBe(500);
+            expect(mockIndexerModel.reindex_timeline_record).not.toHaveBeenCalled();
         });
     });
 
@@ -668,6 +747,98 @@ describe('Timelines Model Integration Tests', () => {
 
             expect(result.status).toBe(500);
             expect(result.message).toBe('Unable to update timeline item record');
+        });
+    });
+
+    describe('update_timeline_item_record on a published item', () => {
+
+        const stored_item = (is_published) => ({
+            uuid: TEST_TIMELINE_ITEM_UUID,
+            is_member_of_exhibit: TEST_EXHIBIT_UUID,
+            is_member_of_timeline: TEST_TIMELINE_UUID,
+            item_type: 'text',
+            text: '<p>Changed</p>',
+            is_published
+        });
+
+        const save = (data) => TIMELINES_MODEL.update_timeline_item_record(
+            TEST_EXHIBIT_UUID,
+            TEST_TIMELINE_UUID,
+            TEST_TIMELINE_ITEM_UUID,
+            { text: '<p>Changed</p>', ...data }
+        );
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+            mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ uuid: TEST_TIMELINE_UUID, is_published: 1 });
+            mockTimelineRecordTask.get_timeline_item_record.mockResolvedValue(stored_item(1));
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('re-publishes the saved item shortly after the save', async () => {
+            const result = await save();
+
+            expect(result.status).toBe(201);
+            expect(mockIndexerModel.index_timeline_item_record).not.toHaveBeenCalled();
+
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(mockIndexerModel.index_timeline_item_record).toHaveBeenCalledTimes(1);
+            expect(mockIndexerModel.index_timeline_item_record).toHaveBeenCalledWith(
+                TEST_TIMELINE_UUID,
+                TEST_TIMELINE_ITEM_UUID,
+                stored_item(1)
+            );
+            expect(mockIndexerModel.reindex_timeline_record).not.toHaveBeenCalled();
+        });
+
+        test('re-publishes once for several saves in quick succession', async () => {
+            await save({ text: '<p>One</p>' });
+            await jest.advanceTimersByTimeAsync(300);
+            await save({ text: '<p>Two</p>' });
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(mockIndexerModel.index_timeline_item_record).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([['true'], [true], [1], ['false'], [false], [0]])(
+            'ignores a published flag of %p sent with the edit of a published item',
+            async (is_published) => {
+                const result = await save({ is_published });
+                await jest.advanceTimersByTimeAsync(1500);
+
+                expect(result.status).toBe(201);
+                expect(mockTimelineRecordTask.update_timeline_item_record.mock.calls[0][0]).not.toHaveProperty('is_published');
+                expect(mockIndexerModel.index_timeline_item_record).toHaveBeenCalledTimes(1);
+            }
+        );
+
+        test.each([['true'], [true], [1]])(
+            'does not publish an unpublished item when the edit says %p',
+            async (is_published) => {
+                mockTimelineRecordTask.get_timeline_item_record.mockResolvedValue(stored_item(0));
+
+                const result = await save({ is_published });
+                await jest.advanceTimersByTimeAsync(1500);
+
+                expect(result.status).toBe(201);
+                expect(mockTimelineRecordTask.update_timeline_item_record).toHaveBeenCalledTimes(1);
+                expect(mockTimelineRecordTask.update_timeline_item_record.mock.calls[0][0]).not.toHaveProperty('is_published');
+                expect(mockIndexerModel.index_timeline_item_record).not.toHaveBeenCalled();
+            }
+        );
+
+        test('leaves the index alone when the save fails', async () => {
+            mockTimelineRecordTask.update_timeline_item_record.mockResolvedValue(false);
+
+            const result = await save();
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(result.status).toBe(500);
+            expect(mockIndexerModel.index_timeline_item_record).not.toHaveBeenCalled();
         });
     });
 
