@@ -20,6 +20,11 @@ const lockModule = (function () {
 
     'use strict';
 
+    const ITEM_UNLOCK_ENDPOINTS = {
+        grid: { key: 'grid_item_unlock_record', container_id: 'grid_id' },
+        timeline: { key: 'timeline_item_unlock_record', container_id: 'timeline_id' }
+    };
+
     let obj = {};
 
     obj.check_if_locked = async function (record, card_id) {
@@ -454,22 +459,23 @@ const lockModule = (function () {
         }
     };
 
-    obj.release_grid_item = async function (ids, options = {}) {
+    obj.release_item = async function (container, ids, options = {}) {
 
         try {
 
+            const target = ITEM_UNLOCK_ENDPOINTS[container];
             const endpoints = endpointsModule.get_exhibits_endpoints();
-            const template = endpoints?.exhibits?.grid_item_unlock_record?.post?.endpoint;
+            const template = target === undefined ? null : endpoints?.exhibits?.[target.key]?.post?.endpoint;
             const profile = authModule.get_user_profile_data();
             const token = authModule.get_user_token();
 
-            if (!template || !ids || !ids.exhibit_id || !ids.grid_id || !ids.item_id || !profile || !profile.uid || !token) {
+            if (!template || !ids || !ids.exhibit_id || !ids[target.container_id] || !ids.item_id || !profile || !profile.uid || !token) {
                 return false;
             }
 
             const endpoint = template
                 .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
-                .replace(':grid_id', encodeURIComponent(ids.grid_id))
+                .replace(`:${target.container_id}`, encodeURIComponent(ids[target.container_id]))
                 .replace(':item_id', encodeURIComponent(ids.item_id));
 
             const query_params = new URLSearchParams({ uid: profile.uid });
@@ -505,9 +511,13 @@ const lockModule = (function () {
             return response !== undefined && response !== null && response.status === 200;
 
         } catch (error) {
-            console.error('Error releasing grid item:', error.message);
+            console.error(`Error releasing ${container} item:`, error.message);
             return false;
         }
+    };
+
+    obj.release_grid_item = function (ids, options = {}) {
+        return obj.release_item('grid', ids, options);
     };
 
     // Setup automatic unlock on page unload

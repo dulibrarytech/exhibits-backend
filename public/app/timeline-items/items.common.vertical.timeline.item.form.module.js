@@ -479,12 +479,152 @@ const itemsCommonVerticalTimelineItemFormModule = (function () {
         }
     };
 
+    function get_kind_from_path() {
+        return window.location.pathname.split('/').filter(Boolean).includes('media') ? 'media' : 'text';
+    }
+
+    function set_media_only_fields_visible(is_visible) {
+        ['#is-media-only-description', '#is-media-only-caption', '#embed-item-group'].forEach(selector => {
+            const field = document.querySelector(selector);
+            if (field) field.style.display = is_visible ? '' : 'none';
+        });
+    }
+
+    let is_media_wired = false;
+    let message_selector = '#message';
+
+    obj.set_message_selector = function (selector) {
+        message_selector = selector || '#message';
+    };
+
+    obj.reset = function () {
+
+        ['item-title-input', 'item-text-input', 'item-description-input'].forEach(id => {
+            rteModule.set_html(id, '');
+        });
+
+        [
+            '#item-date-input',
+            '#item-caption-input',
+            '#item-media-uuid',
+            '#item-media-uuid-prev',
+            '#item-media-type',
+            '#item-mime-type',
+            '#thumbnail-media-uuid',
+            '#thumbnail-media-uuid-prev'
+        ].forEach(selector => {
+            const field = document.querySelector(selector);
+            if (field) field.value = '';
+        });
+
+        reset_media_preview(
+            '#item-media-display',
+            '#item-media-filename-display',
+            '#item-media-trash',
+            'fa-file-o',
+            'No media selected'
+        );
+
+        reset_media_preview(
+            '#thumbnail-image-display',
+            '#thumbnail-filename-display',
+            '#thumbnail-trash',
+            'fa-picture-o',
+            'No image selected'
+        );
+
+        toggle_media_name_display(null);
+
+        const embed_item_el = document.getElementById('embed-item');
+        if (embed_item_el) {
+            embed_item_el.checked = false;
+            embed_item_el.dispatchEvent(new Event('change'));
+        }
+
+        ['#item-date-input', '#item-media-uuid'].forEach(selector => {
+            domModule.clear_field_error(selector, selector.replace('#', '') + '-error');
+        });
+
+        _caption_user_edited = false;
+    };
+
+    obj.prepare = function (kind, options = {}) {
+
+        if (kind === 'text') {
+            set_media_only_fields_visible(false);
+            return;
+        }
+
+        if (kind !== 'media') {
+            return;
+        }
+
+        if (options.read_only !== true && is_media_wired === false) {
+            init_media_picker_buttons();
+            is_media_wired = true;
+        }
+
+        const created_meta = document.querySelector('#item-data-card #created');
+        const media_card_header = document.querySelector('#item-media-card .card-header');
+        if (created_meta && media_card_header) {
+            media_card_header.appendChild(created_meta.closest('.btn-group') || created_meta);
+        }
+
+        const exhibit_text_label = document.querySelector('#item-text-input-label');
+        if (exhibit_text_label) {
+            exhibit_text_label.innerHTML = 'Exhibit Text';
+        }
+
+        set_media_only_fields_visible(true);
+
+        // Embed Item governs the Pop-up Window Description: the checkbox moves
+        // above the field and disables it while checked (embedded items do not
+        // open the pop-up). The edit form dispatches 'change' after loading so
+        // the initial state stays in sync. Shared wiring — see helperModule.
+        helperModule.bind_embed_description('embed-item', 'item-description-input');
+    };
+
+    obj.fill = function (record, kind) {
+
+        if (!record) {
+            return;
+        }
+
+        rteModule.set_html('item-title-input', record.title || '');
+        rteModule.set_html('item-text-input', record.text || '');
+
+        const date_input = document.querySelector('#item-date-input');
+        if (date_input !== null) {
+            date_input.value = record.date ? String(record.date).split('T')[0] : '';
+        }
+
+        if (kind === 'media') {
+            obj.populate_media_previews(record);
+            rteModule.set_html('item-description-input', record.description || '');
+
+            const caption = document.querySelector('#item-caption-input');
+            if (caption !== null) {
+                caption.value = helperModule.unescape(record.caption) || '';
+            }
+        }
+
+        const embed_item_el = document.getElementById('embed-item');
+        if (embed_item_el) {
+            embed_item_el.checked = record.is_embedded === 1;
+            embed_item_el.dispatchEvent(new Event('change'));
+        }
+    };
+
     obj.get_common_timeline_item_form_fields = function () {
+        return obj.collect(get_kind_from_path());
+    };
+
+    obj.collect = function (kind) {
 
         try {
 
             const item = { styles: {} };
-            const is_media_path = window.location.pathname.split('/').filter(Boolean).includes('media');
+            const is_media = kind === 'media';
 
             // Helper function for safe DOM queries
             const get_element_value = (selector, default_value = '') => {
@@ -493,7 +633,7 @@ const itemsCommonVerticalTimelineItemFormModule = (function () {
             };
 
             const show_error = (message, field_selector) => {
-                const message_el = document.querySelector('#message');
+                const message_el = document.querySelector(message_selector);
                 if (message_el) {
                     domModule.set_alert(message_el, 'danger', message);
                 }
@@ -510,7 +650,7 @@ const itemsCommonVerticalTimelineItemFormModule = (function () {
             // Get item metadata (rich text; serialized HTML, '' when empty)
             item.title = rteModule.get_html('item-title-input');
             item.text = rteModule.get_html('item-text-input');
-            item.date = get_element_value('input[type="date"]');
+            item.date = get_element_value('#item-date-input');
 
             // Validate required date field
             if (!item.date || item.date.length === 0) {
@@ -533,7 +673,7 @@ const itemsCommonVerticalTimelineItemFormModule = (function () {
             }
 
             // Handle media-specific logic
-            if (is_media_path) {
+            if (is_media) {
 
                 // Read media fields from hidden inputs (media picker pattern)
                 const media_uuid = get_element_value('#item-media-uuid');
@@ -578,7 +718,7 @@ const itemsCommonVerticalTimelineItemFormModule = (function () {
 
         } catch (error) {
             console.error('Error in get_common_timeline_item_form_fields:', error.message);
-            const message_el = document.querySelector('#message');
+            const message_el = document.querySelector(message_selector);
             if (message_el) {
                 domModule.set_alert(message_el, 'danger', error.message);
             }
@@ -597,49 +737,10 @@ const itemsCommonVerticalTimelineItemFormModule = (function () {
             helperModule.show_form();
 
             // Wire up media picker buttons if on a media form
-            if (window.location.pathname.split('/').filter(Boolean).includes('media')) {
-                init_media_picker_buttons();
-
-                const created_meta = document.querySelector('#created');
-                const media_card_header = document.querySelector('#item-media-card .card-header');
-                if (created_meta && media_card_header) {
-                    media_card_header.appendChild(created_meta.closest('.btn-group') || created_meta);
-                }
-
-                const exhibit_text_label = document.querySelector('#item-text-input-label');
-                if (exhibit_text_label) {
-                    exhibit_text_label.innerHTML = 'Exhibit Text';
-                    const exhibit_text_block = exhibit_text_label.closest('.form-text');
-                    if (exhibit_text_block) {
-                        const preview_link = exhibit_text_block.querySelector('a');
-                        if (preview_link) {
-                            preview_link.remove();
-                        }
-                    }
-                }
-
-                const title_label = document.querySelector('#item-title-input-label');
-                if (title_label) {
-                    title_label.innerHTML = 'Title';
-                    const title_block = title_label.closest('.form-text');
-                    if (title_block) {
-                        const preview_link = title_block.querySelector('a');
-                        if (preview_link) {
-                            preview_link.remove();
-                        }
-                    }
-                }
-
-                ['#is-media-only-description', '#is-media-only-caption'].forEach(selector => {
-                    const field = document.querySelector(selector);
-                    if (field) field.style.display = '';
+            if (get_kind_from_path() === 'media') {
+                obj.prepare('media', {
+                    read_only: window.location.pathname.indexOf('details') !== -1
                 });
-
-                // Embed Item governs the Pop-up Window Description: the checkbox moves
-                // above the field and disables it while checked (embedded items do not
-                // open the pop-up). The edit form dispatches 'change' after loading so
-                // the initial state stays in sync. Shared wiring — see helperModule.
-                helperModule.bind_embed_description('embed-item', 'item-description-input');
             }
 
         } catch (error) {

@@ -74,6 +74,22 @@ const httpModule = (function() {
         }
     };
 
+    obj.request = function (method, url, data) {
+        return obj.req({
+            method: method,
+            url: url,
+            data: data,
+            headers: {
+                'Content-Type': 'application/json',
+                'x-access-token': authModule.get_user_token()
+            },
+            timeout: 30000,
+            validateStatus: function (status) {
+                return status >= 200 && status < 600;
+            }
+        });
+    };
+
     return obj;
 
 })();

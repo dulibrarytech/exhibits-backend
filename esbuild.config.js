@@ -37,7 +37,6 @@ const sources = [
     'public/app/exhibits/exhibits.styles.form.module.js',
 
     // grid-items
-    'public/app/grid-items/grid.item.modal.module.js',
     'public/app/grid-items/grid.page.module.js',
     'public/app/grid-items/items.add.grid.form.module.js',
     'public/app/grid-items/items.add.grid.item.form.module.js',
@@ -97,6 +96,7 @@ const sources = [
 
     // top-level modules
     'public/app/home.module.js',
+    'public/app/item.modal.module.js',
     'public/app/items.list.displays.module.js',
     'public/app/items.module.js',
     'public/app/recycle.module.js',

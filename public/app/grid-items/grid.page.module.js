@@ -50,22 +50,6 @@ const gridPageModule = (function () {
         itemsGridModule.show_message(type, text, type === 'success' ? SUCCESS_MESSAGE_DELAY : 0, selector);
     }
 
-    function request(method, url, data) {
-        return httpModule.req({
-            method: method,
-            url: url,
-            data: data,
-            headers: {
-                'Content-Type': 'application/json',
-                'x-access-token': authModule.get_user_token()
-            },
-            timeout: 30000,
-            validateStatus: function (status) {
-                return status >= 200 && status < 600;
-            }
-        });
-    }
-
     function grid_endpoint(method) {
         return EXHIBITS_ENDPOINTS.exhibits.grid_records[method].endpoint
             .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
@@ -85,7 +69,7 @@ const gridPageModule = (function () {
 
         try {
 
-            const response = await request('GET', grid_endpoint('get'));
+            const response = await httpModule.request('GET', grid_endpoint('get'));
 
             if (!response || response.status !== 200 || !response.data?.data) {
                 return null;
@@ -262,7 +246,7 @@ const gridPageModule = (function () {
 
         try {
 
-            const response = await request('PUT', grid_endpoint('put'), data);
+            const response = await httpModule.request('PUT', grid_endpoint('put'), data);
 
             if (response && response.status === 201) {
                 await load_form();
@@ -311,7 +295,7 @@ const gridPageModule = (function () {
 
         added_item_id = null;
 
-        return gridItemModalModule.open_add(() => (added_item_id === null ? null : row_toggle(added_item_id)) || button);
+        return itemModalModule.open_add(() => (added_item_id === null ? null : row_toggle(added_item_id)) || button);
     }
 
     function get_delete_refusal() {
@@ -370,7 +354,7 @@ const gridPageModule = (function () {
                 .replace(':grid_id', encodeURIComponent(ids.grid_id))
                 .replace(':item_id', encodeURIComponent(pending_delete.item_id));
 
-            const response = await request('DELETE', `${endpoint}?type=grid_item`);
+            const response = await httpModule.request('DELETE', `${endpoint}?type=grid_item`);
 
             if (response && response.status === 204) {
                 $(DELETE_MODAL).modal('hide');
@@ -450,11 +434,11 @@ const gridPageModule = (function () {
         }
 
         if (action === 'edit-item') {
-            gridItemModalModule.open_edit(item_id, item_type, trigger);
+            itemModalModule.open_edit(item_id, item_type, trigger);
             return;
         }
 
-        gridItemModalModule.open_details(item_id, item_type, trigger);
+        itemModalModule.open_details(item_id, item_type, trigger);
     }
 
     async function on_item_saved(result) {
@@ -483,10 +467,10 @@ const gridPageModule = (function () {
 
         await itemsCommonStandardGridFormModule.init();
 
-        gridItemModalModule.init({
+        itemModalModule.init({
+            container: 'grid',
             exhibit_id: ids.exhibit_id,
             grid_id: ids.grid_id,
-            request: request,
             on_saved: on_item_saved,
             on_load_failed: () => notify(LIST_MESSAGE, 'danger', 'Unable to load the grid item. Please try again.')
         });

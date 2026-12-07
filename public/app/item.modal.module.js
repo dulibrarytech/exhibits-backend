@@ -16,58 +16,127 @@
 
  */
 
-const gridItemModalModule = (function () {
+const itemModalModule = (function () {
 
     'use strict';
 
     const EXHIBITS_ENDPOINTS = endpointsModule.get_exhibits_endpoints();
-    const MODAL = '#grid-item-modal';
-    const MESSAGE = '#grid-item-modal-message';
     const PUBLISHED_VALUES = [1, true, '1', 'true'];
-    const MEDIA_ONLY_CARDS = ['#item-media-card', '#item-layout-card', '#item-media-widths-card'];
-    const TITLES = {
-        add: 'Add grid item',
-        edit: 'Edit grid item',
-        details: 'Grid item details'
-    };
 
-    const KINDS = {
-        media: {
-            tab: '#grid-item-tab-media',
-            pane: '#grid-item-pane-media',
-            fill: (record) => itemsCommonGridItemFormModule.fill(record, 'media'),
-            collect: () => itemsCommonGridItemFormModule.collect('media')
-        },
-        text: {
-            tab: '#grid-item-tab-text',
-            pane: '#grid-item-pane-text',
-            fill: (record) => itemsCommonGridItemFormModule.fill(record, 'text'),
-            collect: () => itemsCommonGridItemFormModule.collect('text')
-        },
-        content_block: {
-            tab: '#grid-item-tab-content-block',
-            pane: '#grid-item-pane-content-block',
-            fill: (record) => itemsCommonContentBlockGridItemFormModule.fill(record),
-            collect: () => {
+    const CONTAINERS = {
+        grid: {
+            prefix: 'grid-item',
+            noun: 'grid item',
+            record_type: 'grid_item',
+            container_id: 'grid_id',
+            record_endpoint: 'grid_item_record',
+            records_endpoint: 'grid_item_records',
+            media_only_cards: ['#item-media-card', '#item-layout-card', '#item-media-widths-card'],
+            titles: {
+                add: 'Add grid item',
+                edit: 'Edit grid item',
+                details: 'Grid item details'
+            },
+            kinds: {
+                media: {
+                    fill: (record) => itemsCommonGridItemFormModule.fill(record, 'media'),
+                    collect: () => itemsCommonGridItemFormModule.collect('media')
+                },
+                text: {
+                    fill: (record) => itemsCommonGridItemFormModule.fill(record, 'text'),
+                    collect: () => itemsCommonGridItemFormModule.collect('text')
+                },
+                content_block: {
+                    fill: (record) => itemsCommonContentBlockGridItemFormModule.fill(record),
+                    collect: () => {
 
-                const item = itemsCommonContentBlockGridItemFormModule.get_common_content_block_item_form_fields();
+                        const item = itemsCommonContentBlockGridItemFormModule.get_common_content_block_item_form_fields();
 
-                if (!item) {
-                    return false;
+                        if (!item) {
+                            return false;
+                        }
+
+                        item.type = 'content_block';
+                        item.item_type = 'content_block';
+                        item.title = item.title || '';
+
+                        return item;
+                    }
+                }
+            },
+            prepare: (kind) => itemsCommonGridItemFormModule.prepare(kind),
+            set_layout: (is_media) => {
+
+                const text_only = element('#item-layout-text-only');
+
+                if (text_only === null) {
+                    return;
                 }
 
-                item.type = 'content_block';
-                item.item_type = 'content_block';
-                item.title = item.title || '';
+                if (is_media === false) {
+                    text_only.checked = true;
+                    const half_width = element('#item-width-50');
+                    if (half_width !== null) {
+                        half_width.checked = true;
+                    }
+                    return;
+                }
 
-                return item;
+                if (text_only.checked === true) {
+                    document.getElementsByName('layout').forEach(radio => {
+                        radio.checked = radio.defaultChecked;
+                    });
+                }
+            },
+            reset: () => {
+                itemsCommonGridItemFormModule.reset();
+                itemsCommonContentBlockGridItemFormModule.reset();
+            },
+            set_message_selector: (selector) => {
+                itemsCommonGridItemFormModule.set_message_selector(selector);
+                itemsCommonContentBlockGridItemFormModule.set_message_selector(selector);
+            },
+            start: () => {
+                itemsCommonContentBlockGridItemFormModule.load_styles({
+                    card: '#grid-item-content-block-styles-card',
+                    container: '#grid-item-content-block-style-options',
+                    name: 'content_block_styles'
+                });
             }
+        },
+        timeline: {
+            prefix: 'timeline-item',
+            noun: 'timeline item',
+            record_type: 'timeline_item',
+            container_id: 'timeline_id',
+            record_endpoint: 'timeline_item_record',
+            records_endpoint: 'timeline_item_records',
+            media_only_cards: ['#item-media-card'],
+            titles: {
+                add: 'Add timeline item',
+                edit: 'Edit timeline item',
+                details: 'Timeline item details'
+            },
+            kinds: {
+                media: {
+                    fill: (record) => itemsCommonVerticalTimelineItemFormModule.fill(record, 'media'),
+                    collect: () => itemsCommonVerticalTimelineItemFormModule.collect('media')
+                },
+                text: {
+                    fill: (record) => itemsCommonVerticalTimelineItemFormModule.fill(record, 'text'),
+                    collect: () => itemsCommonVerticalTimelineItemFormModule.collect('text')
+                }
+            },
+            prepare: (kind) => itemsCommonVerticalTimelineItemFormModule.prepare(kind),
+            reset: () => itemsCommonVerticalTimelineItemFormModule.reset(),
+            set_message_selector: (selector) => itemsCommonVerticalTimelineItemFormModule.set_message_selector(selector)
         }
     };
 
     let obj = {};
-    let ids = { exhibit_id: null, grid_id: null };
-    let request = null;
+    let container = null;
+    let config = null;
+    let ids = { exhibit_id: null, container_id: null };
     let on_saved = null;
     let on_load_failed = null;
     let opener = null;
@@ -98,6 +167,18 @@ const gridItemModalModule = (function () {
         return document.querySelector(selector);
     }
 
+    function id_selector(suffix) {
+        return `#${config.prefix}-${suffix}`;
+    }
+
+    function kind_selector(part, kind) {
+        return id_selector(`${part}-${kind.replace(/_/g, '-')}`);
+    }
+
+    function modal_body() {
+        return element(`${id_selector('modal')} .modal-body`);
+    }
+
     function set_hidden(selector, is_hidden) {
         const target = element(selector);
         if (target !== null) {
@@ -106,19 +187,32 @@ const gridItemModalModule = (function () {
     }
 
     function set_message(type, text) {
-        domModule.set_alert(MESSAGE, type, text);
-        const body = element(`${MODAL} .modal-body`);
+        domModule.set_alert(id_selector('modal-message'), type, text);
+        const body = modal_body();
         if (body !== null) {
             body.scrollTop = 0;
         }
     }
 
     function clear_message() {
-        domModule.empty(MESSAGE);
+        domModule.empty(id_selector('modal-message'));
     }
 
     function item_ids() {
-        return { exhibit_id: ids.exhibit_id, grid_id: ids.grid_id, item_id: state.item_id };
+        return {
+            exhibit_id: ids.exhibit_id,
+            [config.container_id]: ids.container_id,
+            item_id: state.item_id
+        };
+    }
+
+    function endpoint_for(name, method, item_id) {
+
+        const endpoint = EXHIBITS_ENDPOINTS.exhibits[name][method].endpoint
+            .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
+            .replace(`:${config.container_id}`, encodeURIComponent(ids.container_id));
+
+        return item_id === null ? endpoint : endpoint.replace(':item_id', encodeURIComponent(item_id));
     }
 
     function show_kind(kind) {
@@ -129,65 +223,51 @@ const gridItemModalModule = (function () {
             return;
         }
 
-        const form = element('#grid-item-form');
-        const pane = element(KINDS[kind].pane);
+        const form = element(id_selector('form'));
+        const pane = element(kind_selector('pane', kind));
 
         if (form !== null && pane !== null && form.parentElement !== pane) {
             pane.appendChild(form);
         }
 
-        itemsCommonGridItemFormModule.prepare(kind);
+        config.prepare(kind);
 
         const is_media = kind === 'media';
 
-        MEDIA_ONLY_CARDS.forEach(selector => set_hidden(selector, !is_media));
-
-        const text_only = element('#item-layout-text-only');
-
-        if (text_only === null) {
-            return;
-        }
+        config.media_only_cards.forEach(selector => set_hidden(selector, !is_media));
 
         if (is_media === false) {
-            text_only.checked = true;
-            const half_width = element('#item-width-50');
-            if (half_width !== null) {
-                half_width.checked = true;
-            }
             const embed_item = element('#embed-item');
             if (embed_item !== null && embed_item.checked === true) {
                 embed_item.checked = false;
                 embed_item.dispatchEvent(new Event('change'));
             }
-            return;
         }
 
-        if (text_only.checked === true) {
-            document.getElementsByName('layout').forEach(radio => {
-                radio.checked = radio.defaultChecked;
-            });
+        if (typeof config.set_layout === 'function') {
+            config.set_layout(is_media);
         }
     }
 
     function activate_tab(kind) {
 
-        Object.keys(KINDS).forEach(name => {
-            const tab = element(KINDS[name].tab);
+        Object.keys(config.kinds).forEach(name => {
+            const tab = element(kind_selector('tab', name));
             if (tab !== null) {
                 tab.disabled = false;
                 tab.classList.remove('disabled');
             }
         });
 
-        $(KINDS[kind].tab).tab('show');
+        $(kind_selector('tab', kind)).tab('show');
         show_kind(kind);
     }
 
     function lock_tabs(kind) {
 
-        Object.keys(KINDS).forEach(name => {
+        Object.keys(config.kinds).forEach(name => {
 
-            const tab = element(KINDS[name].tab);
+            const tab = element(kind_selector('tab', name));
 
             if (tab === null) {
                 return;
@@ -207,7 +287,7 @@ const gridItemModalModule = (function () {
 
     function set_read_only(is_read_only) {
 
-        const body = element(`${MODAL} .modal-body`);
+        const body = modal_body();
 
         if (body === null) {
             return;
@@ -215,15 +295,15 @@ const gridItemModalModule = (function () {
 
         body.querySelectorAll('input:not([type="hidden"]), textarea, select, button').forEach(field => {
 
-            if (field.closest('#grid-item-tabs') !== null || field.closest('.ql-toolbar') !== null) {
+            if (field.closest(id_selector('tabs')) !== null || field.closest('.ql-toolbar') !== null) {
                 return;
             }
 
             field.disabled = is_read_only;
         });
 
-        body.querySelectorAll('[data-rte]').forEach(container => {
-            rteModule.set_enabled(container.id, !is_read_only);
+        body.querySelectorAll('[data-rte]').forEach(editor => {
+            rteModule.set_enabled(editor.id, !is_read_only);
         });
 
         ['#pick-item-media-btn', '#pick-thumbnail-btn'].forEach(selector => set_hidden(selector, is_read_only));
@@ -239,12 +319,12 @@ const gridItemModalModule = (function () {
     }
 
     function set_buttons(options) {
-        set_hidden('#grid-item-save-btn', options.save !== true);
-        set_hidden('#grid-item-edit-btn', options.edit !== true);
-        set_hidden('#grid-item-unlock-btn', options.unlock !== true);
-        set_hidden('#grid-item-modal-published-note', options.published_note !== true);
+        set_hidden(id_selector('save-btn'), options.save !== true);
+        set_hidden(id_selector('edit-btn'), options.edit !== true);
+        set_hidden(id_selector('unlock-btn'), options.unlock !== true);
+        set_hidden(id_selector('modal-published-note'), options.published_note !== true);
 
-        const cancel_label = element('#grid-item-cancel-btn .btn-label');
+        const cancel_label = element(`${id_selector('cancel-btn')} .btn-label`);
         if (cancel_label !== null) {
             cancel_label.textContent = options.save === true ? 'Cancel' : 'Close';
         }
@@ -252,15 +332,15 @@ const gridItemModalModule = (function () {
 
     function set_mode(mode) {
         state.mode = mode;
-        const title = element('#grid-item-modal-label');
+        const title = element(id_selector('modal-label'));
         if (title !== null) {
-            title.textContent = TITLES[mode];
+            title.textContent = config.titles[mode];
         }
     }
 
     function set_meta(record) {
 
-        const meta = element('#grid-item-modal-meta');
+        const meta = element(id_selector('modal-meta'));
 
         if (meta === null) {
             return;
@@ -305,7 +385,7 @@ const gridItemModalModule = (function () {
 
     function read_snapshot() {
 
-        const body = element(`${MODAL} .modal-body`);
+        const body = modal_body();
 
         if (body === null) {
             return '';
@@ -315,15 +395,14 @@ const gridItemModalModule = (function () {
             return field.type === 'checkbox' || field.type === 'radio' ? field.checked : field.value;
         });
 
-        const editors = Array.from(body.querySelectorAll('[data-rte]')).map(container => rteModule.get_html(container.id));
+        const editors = Array.from(body.querySelectorAll('[data-rte]')).map(editor => rteModule.get_html(editor.id));
 
         return JSON.stringify([fields, editors]);
     }
 
     function reset() {
 
-        itemsCommonGridItemFormModule.reset();
-        itemsCommonContentBlockGridItemFormModule.reset();
+        config.reset();
 
         clear_message();
         set_meta(null);
@@ -348,18 +427,13 @@ const gridItemModalModule = (function () {
                 return null;
             }
 
-            const endpoint = EXHIBITS_ENDPOINTS.exhibits.grid_item_record.get.endpoint
-                .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
-                .replace(':grid_id', encodeURIComponent(ids.grid_id))
-                .replace(':item_id', encodeURIComponent(item_id));
-
             const params = new URLSearchParams({ type: type });
 
             if (type === 'edit') {
                 params.append('uid', profile.uid);
             }
 
-            const response = await request('GET', `${endpoint}?${params.toString()}`);
+            const response = await httpModule.request('GET', `${endpoint_for(config.record_endpoint, 'get', item_id)}?${params.toString()}`);
 
             if (!response || response.status !== 200 || !response.data?.data) {
                 return null;
@@ -368,13 +442,13 @@ const gridItemModalModule = (function () {
             return response.data.data;
 
         } catch (error) {
-            console.error('Error loading grid item:', error.message);
+            console.error(`Error loading ${config.noun}:`, error.message);
             return null;
         }
     }
 
     function show_modal() {
-        $(MODAL).modal('show');
+        $(id_selector('modal')).modal('show');
         saved_snapshot = read_snapshot();
     }
 
@@ -384,7 +458,7 @@ const gridItemModalModule = (function () {
         activate_tab(kind);
         lock_tabs(kind);
 
-        await KINDS[kind].fill(record);
+        await config.kinds[kind].fill(record);
 
         set_meta(record);
         set_published_field(record);
@@ -484,7 +558,7 @@ const gridItemModalModule = (function () {
         opener = trigger || document.activeElement;
 
         const kind = kind_of(item_type);
-        const is_allowed = await authModule.has_permissions(['update_item', 'update_any_item'], 'grid_item', ids.exhibit_id, item_id);
+        const is_allowed = await authModule.has_permissions(['update_item', 'update_any_item'], config.record_type, ids.exhibit_id, item_id);
 
         if (is_allowed === false) {
 
@@ -514,7 +588,7 @@ const gridItemModalModule = (function () {
 
         const item_id = state.item_id;
         const kind = state.kind;
-        const is_allowed = await authModule.has_permissions(['update_item', 'update_any_item'], 'grid_item', ids.exhibit_id, item_id);
+        const is_allowed = await authModule.has_permissions(['update_item', 'update_any_item'], config.record_type, ids.exhibit_id, item_id);
 
         if (is_allowed === false) {
             set_message('danger', 'You do not have permission to edit this record.');
@@ -522,7 +596,7 @@ const gridItemModalModule = (function () {
         }
 
         if (await load_for_edit(item_id, kind) === false) {
-            set_message('danger', 'Unable to load the grid item. Please try again.');
+            set_message('danger', `Unable to load the ${config.noun}. Please try again.`);
             return false;
         }
 
@@ -533,7 +607,7 @@ const gridItemModalModule = (function () {
 
     async function unlock() {
 
-        const is_released = await lockModule.release_grid_item(item_ids(), { force: true });
+        const is_released = await lockModule.release_item(container, item_ids(), { force: true });
 
         if (is_released === false) {
             set_message('danger', 'Failed to unlock record. Please try again.');
@@ -563,9 +637,7 @@ const gridItemModalModule = (function () {
 
             return {
                 method: 'POST',
-                url: EXHIBITS_ENDPOINTS.exhibits.grid_item_records.post.endpoint
-                    .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
-                    .replace(':grid_id', encodeURIComponent(ids.grid_id))
+                url: endpoint_for(config.records_endpoint, 'post', null)
             };
         }
 
@@ -575,10 +647,7 @@ const gridItemModalModule = (function () {
 
         return {
             method: 'PUT',
-            url: EXHIBITS_ENDPOINTS.exhibits.grid_item_records.put.endpoint
-                .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
-                .replace(':grid_id', encodeURIComponent(ids.grid_id))
-                .replace(':item_id', encodeURIComponent(state.item_id))
+            url: endpoint_for(config.records_endpoint, 'put', state.item_id)
         };
     }
 
@@ -590,10 +659,10 @@ const gridItemModalModule = (function () {
 
         clear_message();
 
-        const item = KINDS[state.kind].collect();
+        const item = config.kinds[state.kind].collect();
 
         if (!item) {
-            const body = element(`${MODAL} .modal-body`);
+            const body = modal_body();
             if (body !== null) {
                 body.scrollTop = 0;
             }
@@ -608,7 +677,7 @@ const gridItemModalModule = (function () {
         const mode = state.mode;
         const edited_item_id = state.item_id;
         const target = build_request(item);
-        const save_button = element('#grid-item-save-btn');
+        const save_button = element(id_selector('save-btn'));
 
         state.is_saving = true;
 
@@ -618,16 +687,16 @@ const gridItemModalModule = (function () {
 
         try {
 
-            const response = await request(target.method, target.url, item);
+            const response = await httpModule.request(target.method, target.url, item);
 
             if (response && response.status === 201) {
 
                 saved_snapshot = read_snapshot();
 
-                const released = state.is_locked_by_me === true ? lockModule.release_grid_item(item_ids()) : null;
+                const released = state.is_locked_by_me === true ? lockModule.release_item(container, item_ids()) : null;
                 state.is_locked_by_me = false;
 
-                $(MODAL).modal('hide');
+                $(id_selector('modal')).modal('hide');
                 await released;
 
                 if (typeof on_saved === 'function') {
@@ -642,7 +711,7 @@ const gridItemModalModule = (function () {
 
             if (response && response.status === 403) {
                 set_message('danger', mode === 'add'
-                    ? 'You do not have permission to add items to this grid.'
+                    ? `You do not have permission to add items to this ${container}.`
                     : 'You do not have permission to edit this record.');
                 return false;
             }
@@ -651,13 +720,13 @@ const gridItemModalModule = (function () {
 
             set_message('danger', typeof server_message === 'string' && server_message.length > 0
                 ? server_message
-                : 'Unable to save the grid item. Please try again.');
+                : `Unable to save the ${config.noun}. Please try again.`);
 
             return false;
 
         } catch (error) {
-            console.error('Error saving grid item:', error.message);
-            set_message('danger', 'Unable to save the grid item. Please try again.');
+            console.error(`Error saving ${config.noun}:`, error.message);
+            set_message('danger', `Unable to save the ${config.noun}. Please try again.`);
             return false;
 
         } finally {
@@ -680,11 +749,11 @@ const gridItemModalModule = (function () {
             return false;
         }
 
-        if (has_changes() && window.confirm('Discard the changes to this grid item?') === false) {
+        if (has_changes() && window.confirm(`Discard the changes to this ${config.noun}?`) === false) {
             return false;
         }
 
-        $(MODAL).modal('hide');
+        $(id_selector('modal')).modal('hide');
 
         return true;
     }
@@ -692,7 +761,7 @@ const gridItemModalModule = (function () {
     function on_hidden() {
 
         if (state.is_locked_by_me === true && state.item_id !== null) {
-            lockModule.release_grid_item(item_ids());
+            lockModule.release_item(container, item_ids());
         }
 
         reset();
@@ -708,7 +777,7 @@ const gridItemModalModule = (function () {
 
     function on_picker_hidden() {
 
-        const modal = element(MODAL);
+        const modal = element(id_selector('modal'));
 
         if (modal === null || modal.classList.contains('show') === false) {
             return;
@@ -723,7 +792,7 @@ const gridItemModalModule = (function () {
 
     function keep_focus_inside(event) {
 
-        const modal = element(MODAL);
+        const modal = element(id_selector('modal'));
 
         if (modal === null || modal.classList.contains('show') === false || modal.contains(event.target)) {
             return;
@@ -738,42 +807,40 @@ const gridItemModalModule = (function () {
 
     obj.init = function (options) {
 
-        ids = { exhibit_id: options.exhibit_id, grid_id: options.grid_id };
-        request = options.request;
+        container = options.container;
+        config = CONTAINERS[container];
+        ids = { exhibit_id: options.exhibit_id, container_id: options[config.container_id] };
         on_saved = options.on_saved || null;
         on_load_failed = options.on_load_failed || null;
 
-        itemsCommonGridItemFormModule.set_message_selector(MESSAGE);
-        itemsCommonContentBlockGridItemFormModule.set_message_selector(MESSAGE);
+        config.set_message_selector(id_selector('modal-message'));
 
         authModule.set_unsaved_check(function () {
-            const modal = element(MODAL);
+            const modal = element(id_selector('modal'));
             return modal !== null && modal.classList.contains('show') && has_changes();
         });
 
         mediaPickerModule.init();
 
-        itemsCommonContentBlockGridItemFormModule.load_styles({
-            card: '#grid-item-content-block-styles-card',
-            container: '#grid-item-content-block-style-options',
-            name: 'content_block_styles'
-        });
+        if (typeof config.start === 'function') {
+            config.start();
+        }
 
         show_kind('media');
 
-        Object.keys(KINDS).forEach(name => {
-            $(KINDS[name].tab).on('show.bs.tab', function () {
+        Object.keys(config.kinds).forEach(name => {
+            $(kind_selector('tab', name)).on('show.bs.tab', function () {
                 if (state.kind !== name) {
                     show_kind(name);
                 }
             });
         });
 
-        domModule.on('#grid-item-save-btn', 'click', save);
-        domModule.on('#grid-item-cancel-btn', 'click', request_close);
-        domModule.on('#grid-item-modal-close-btn', 'click', request_close);
-        domModule.on('#grid-item-edit-btn', 'click', switch_to_edit);
-        domModule.on('#grid-item-unlock-btn', 'click', unlock);
+        domModule.on(id_selector('save-btn'), 'click', save);
+        domModule.on(id_selector('cancel-btn'), 'click', request_close);
+        domModule.on(id_selector('modal-close-btn'), 'click', request_close);
+        domModule.on(id_selector('edit-btn'), 'click', switch_to_edit);
+        domModule.on(id_selector('unlock-btn'), 'click', unlock);
 
         ['#pick-item-media-btn', '#pick-thumbnail-btn'].forEach(selector => {
             domModule.on(selector, 'click', function () {
@@ -781,13 +848,13 @@ const gridItemModalModule = (function () {
             });
         });
 
-        $(MODAL).on('hidden.bs.modal', on_hidden);
+        $(id_selector('modal')).on('hidden.bs.modal', on_hidden);
         $('#media-picker-modal').on('hidden.bs.modal', on_picker_hidden);
         document.addEventListener('focusin', keep_focus_inside);
 
         window.addEventListener('pagehide', function () {
             if (state.is_locked_by_me === true && state.item_id !== null) {
-                lockModule.release_grid_item(item_ids(), { keepalive: true });
+                lockModule.release_item(container, item_ids(), { keepalive: true });
             }
         });
     };
