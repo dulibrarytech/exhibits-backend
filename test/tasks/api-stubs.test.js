@@ -264,15 +264,11 @@ describe('stubStandardItemApi (reorder defense)', () => {
     });
 });
 
-// ============================================================
-// stubTimelineItemApi — {data: {item: <record>}} response shape
-// ============================================================
-
-describe('stubTimelineItemApi (response-shape)', () => {
+describe('stubTimelineItemRecordApi (response-shape)', () => {
 
     test('GET /…/items/<id> → response is plain {data: <record>}', async () => {
         const page = makeMockPage();
-        await stubs.stubTimelineItemApi(page, {
+        await stubs.stubTimelineItemRecordApi(page, {
             exhibitId: 'X',
             timelineId: 'T',
             record: stubs.timelineItemRecordFixture({ uuid: 'abc', text: 'hello' }),
@@ -287,7 +283,7 @@ describe('stubTimelineItemApi (response-shape)', () => {
 
     test('PUT /…/items/<id> → response is plain {data: {uuid}}', async () => {
         const page = makeMockPage();
-        const state = await stubs.stubTimelineItemApi(page, {
+        const state = await stubs.stubTimelineItemRecordApi(page, {
             exhibitId: 'X',
             timelineId: 'T',
             record: stubs.timelineItemRecordFixture({ uuid: 'abc' }),

@@ -29,16 +29,21 @@ const {
     stubMixedItemsListApi,
     stubGridItemsApi,
     stubGridRecordApi,
+    stubTimelineRecordApi,
+    stubTimelineItemsApi,
     stubMediaLibraryListApi,
     exhibitFixture,
     gridItemFixture,
     gridRecordFixture,
+    timelineRecordFixture,
+    timelineItemRecordFixture,
     mediaRecordFixture,
 } = require('../fixtures/api-stubs');
 
 const APP_PATH = process.env.APP_PATH || '/exhibits-dashboard';
 const EXHIBIT_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const GRID_UUID = '660e8400-e29b-41d4-a716-446655440100';
+const TIMELINE_UUID = '660e8400-e29b-41d4-a716-446655440200';
 
 // WCAG 2.2 AA + 2.1 AA + 2.0 AA. Best-practice (axe's "best-practice"
 // tag) covers items not in WCAG (e.g. region landmarks); we don't run
@@ -193,6 +198,58 @@ test.describe('axe-core a11y scans (WCAG 2.0/2.1/2.2 AA)', () => {
         await expect(page.locator('#button-url-input')).toBeVisible();
         await settled();
         await expectNoAxeViolations(page, { include: '#grid-item-modal' });
+    });
+
+    async function open_timeline_page(page) {
+        await seedAuth(page);
+        await stubDashboardDeps(page, {
+            exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID, title: 'Timeline host exhibit' }) },
+        });
+        await stubTimelineRecordApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            record: timelineRecordFixture({ uuid: TIMELINE_UUID, text: 'Timeline text' }),
+        });
+        await stubTimelineItemsApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            timelineId: TIMELINE_UUID,
+            items: [
+                timelineItemRecordFixture({ uuid: 't1', title: 'First', date: '1951-01-01', is_member_of_exhibit: EXHIBIT_UUID, is_member_of_timeline: TIMELINE_UUID }),
+                timelineItemRecordFixture({ uuid: 't2', title: 'Second', date: '1952-01-01', is_published: 1, is_member_of_exhibit: EXHIBIT_UUID, is_member_of_timeline: TIMELINE_UUID }),
+            ],
+        });
+
+        await page.goto(`${APP_PATH}/items/timeline/items?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}`);
+        await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(2);
+        await expect(page.locator('#timeline-text-input .ql-editor')).toHaveText('Timeline text');
+    }
+
+    test('Timeline page has no axe violations', async ({ page }) => {
+        await open_timeline_page(page);
+
+        await expectNoAxeViolations(page);
+    });
+
+    test('Timeline page item pop-up has no axe violations on either tab', async ({ page }) => {
+        await stubMediaLibraryListApi(page, { records: [mediaRecordFixture()] });
+        await open_timeline_page(page);
+
+        const settled = () => page.waitForFunction(() => {
+            const modal = document.getElementById('timeline-item-modal');
+            const pane = modal.querySelector('.tab-pane.active');
+            return modal.classList.contains('show')
+                && getComputedStyle(modal).opacity === '1'
+                && pane !== null
+                && getComputedStyle(pane).opacity === '1';
+        });
+
+        await page.click('#add-timeline-item-btn');
+        await settled();
+        await expectNoAxeViolations(page, { include: '#timeline-item-modal' });
+
+        await page.click('#timeline-item-tab-text');
+        await expect(page.locator('#item-text-input')).toBeVisible();
+        await settled();
+        await expectNoAxeViolations(page, { include: '#timeline-item-modal' });
     });
 
     test('Exhibits list page has no axe violations', async ({ page }) => {

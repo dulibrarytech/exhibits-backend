@@ -21,11 +21,14 @@ const {
     stubDashboardDeps,
     stubStandardItemApi,
     stubGridItemRecordApi,
-    stubTimelineItemApi,
+    stubTimelineRecordApi,
+    stubTimelineItemsApi,
+    stubTimelineItemRecordApi,
     stubMediaApi,
     exhibitFixture,
     standardItemRecordFixture,
     gridItemRecordFixture,
+    timelineRecordFixture,
     timelineItemRecordFixture,
 } = require('../fixtures/api-stubs');
 
@@ -270,18 +273,21 @@ test.describe('Embed item disables the Pop-up Window Description (grid and timel
     });
 
     test('timeline item', async ({ page }) => {
-        await stubTimelineItemApi(page, {
-            exhibitId: EXHIBIT_UUID,
-            timelineId: TIMELINE_UUID,
-            record: timelineItemRecordFixture({
-                uuid: TIMELINE_ITEM_UUID, item_type: 'video', mime_type: 'video/mp4',
-                media_uuid: 'media-uuid-existing', is_embedded: 0, description: DESCRIPTION,
-            }),
+        const record = timelineItemRecordFixture({
+            uuid: TIMELINE_ITEM_UUID, item_type: 'video', mime_type: 'video/mp4',
+            media_uuid: 'media-uuid-existing', is_embedded: 0, description: DESCRIPTION,
+            is_member_of_exhibit: EXHIBIT_UUID, is_member_of_timeline: TIMELINE_UUID,
         });
-        await page.goto(
-            `${APP_PATH}/items/vertical-timeline/item/media/edit`
-            + `?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}&item_id=${TIMELINE_ITEM_UUID}`
-        );
+        await stubTimelineRecordApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            record: timelineRecordFixture({ uuid: TIMELINE_UUID }),
+        });
+        await stubTimelineItemsApi(page, { exhibitId: EXHIBIT_UUID, timelineId: TIMELINE_UUID, items: [record] });
+        await stubTimelineItemRecordApi(page, { exhibitId: EXHIBIT_UUID, timelineId: TIMELINE_UUID, record });
+        await page.goto(`${APP_PATH}/items/timeline/items?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}`);
+        await page.locator(`[id="${TIMELINE_ITEM_UUID}-item-actions"] .item-actions-toggle`).click();
+        await page.locator(`[id="${TIMELINE_ITEM_UUID}-item-actions"] [data-action="edit-item"]`).click();
+        await expect(page.locator('#timeline-item-modal')).toBeVisible();
         await expect(page.locator(EDITOR)).toContainText('Shown in the pop-up viewer');
 
         const before = await expect_enabled(page);

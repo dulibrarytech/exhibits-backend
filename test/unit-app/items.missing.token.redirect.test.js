@@ -37,7 +37,6 @@ function install_globals(token) {
         get_exhibits_endpoints: () => ({
             exhibits: {
                 item_records: { get: { endpoint: '/api/items/:exhibit_id/:item_id' } },
-                timeline_records: { get: { endpoint: '/api/timelines/:exhibit_id/:timeline_id' } },
             },
         }),
     };
@@ -77,21 +76,6 @@ describe('missing session token redirects to APP_PATH/auth', () => {
 
     afterEach(() => {
         vi.useRealTimers();
-    });
-
-    it('vertical timeline details page', async () => {
-        set_location(APP_PATH + '/items/vertical-timeline/details');
-        install_globals(null);
-        const timeline_module = load_module(
-            'timeline-items/items.details.vertical.timeline.module.js',
-            'itemsDetailsVerticalTimelineModule',
-        );
-
-        await timeline_module.init();
-        await vi.advanceTimersByTimeAsync(3000);
-
-        expect(replace_mock).toHaveBeenCalledWith(APP_PATH + '/auth');
-        expect(globalThis.httpModule.req).not.toHaveBeenCalled();
     });
 
     it('standard item edit form', async () => {

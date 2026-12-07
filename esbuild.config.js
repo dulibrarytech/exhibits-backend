@@ -72,14 +72,10 @@ const sources = [
 
     // timeline-items
     'public/app/timeline-items/items.add.vertical.timeline.form.module.js',
-    'public/app/timeline-items/items.add.vertical.timeline.item.form.module.js',
     'public/app/timeline-items/items.common.vertical.timeline.form.module.js',
     'public/app/timeline-items/items.common.vertical.timeline.item.form.module.js',
-    'public/app/timeline-items/items.edit.vertical.timeline.form.module.js',
-    'public/app/timeline-items/items.edit.vertical.timeline.item.form.module.js',
-    'public/app/timeline-items/items.details.vertical.timeline.module.js',
-    'public/app/timeline-items/items.details.vertical.timeline.item.module.js',
     'public/app/timeline-items/items.timeline.module.js',
+    'public/app/timeline-items/timeline.page.module.js',
 
     // utils
     'public/app/utils/auth.module.js',
@@ -96,6 +92,7 @@ const sources = [
 
     // top-level modules
     'public/app/home.module.js',
+    'public/app/item.media.fields.module.js',
     'public/app/item.modal.module.js',
     'public/app/items.list.displays.module.js',
     'public/app/items.module.js',

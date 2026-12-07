@@ -6,12 +6,48 @@
     <%- include('../partials/main-header.ejs'); %>
     <main id="main" class="content" tabindex="-1">
         <div id="message"></div>
-        <h1><span id="exhibit-title"></span> - Vertical Timeline Items</h1>
-        <div id="item-card" class="card">
+        <h1><span id="exhibit-title"></span> - Vertical Timeline</h1>
+
+        <div id="timeline-data-card" class="card">
             <div class="card-header">
-                <strong class="card-title mb-3">Item List</strong>
+                <strong class="card-title mb-3">Item Data</strong>
+                <div class="btn-group float-right">
+                    <span id="created" style="text-align: right; font-size: x-small"></span>
+                </div>
             </div>
             <div class="card-body">
+                <div class="row">
+                    <div class="col-xl-8">
+                        <%- include('partials/timeline-text-field.ejs', { compact: true }); %>
+                        <%- include('partials/timeline-internal-name-field.ejs'); %>
+                    </div>
+                    <div id="item-styles-card" class="col-xl-4">
+                        <div class="form-text text-muted mb-2" style="font-size: 17px">Styles</div>
+                        <%- include('../partials/item-styles-fields.ejs', { compact: true }); %>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center border-top pt-3">
+                    <button class="btn btn-primary mr-2" type="button" id="edit-timeline-btn" hidden>
+                        <i class="fa fa-edit" aria-hidden="true"></i>&nbsp;&nbsp;Edit
+                    </button>
+                    <button class="btn btn-primary mr-2" type="button" id="save-timeline-btn">
+                        <i class="fa fa-save" aria-hidden="true"></i>&nbsp;&nbsp;Save
+                    </button>
+                    <span id="timeline-published-note" class="alert alert-warning py-1 my-1" hidden><i class="fa fa-warning" aria-hidden="true"></i> Changes made to published exhibit timelines are immediately visible to the public</span>
+                    <span id="timeline-no-permission-note" class="alert alert-info py-1 my-1" hidden><i class="fa fa-info-circle" aria-hidden="true"></i> You do not have permission to update this timeline.</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="item-card" class="card">
+            <div class="card-header">
+                <strong class="card-title mb-3">Timeline Items</strong>
+            </div>
+            <div class="card-body">
+                <div id="timeline-items-message" style="position: sticky; top: 65px; z-index: 2"></div>
+                <button class="btn btn-primary btn-sm" type="button" id="add-timeline-item-btn" hidden>
+                    <i class="fa fa-plus" aria-hidden="true"></i>&nbsp;&nbsp;Add timeline item
+                </button>
                 <table id="timeline-items" class="display">
                     <thead>
                     <tr>
@@ -28,22 +64,39 @@
     </main>
     <div class="clearfix"></div>
     <%- include('../partials/footer.ejs'); %>
+    <%- include('partials/timeline-item-modal.ejs'); %>
+    <%- include('partials/timeline-item-delete-modal.ejs'); %>
+    <%- include('../partials/media-picker-modal.ejs'); %>
 </div>
+<style>
+    .item-title-cell .item-title {
+        display: inline-block;
+        max-width: 260px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle;
+        cursor: pointer;
+    }
+</style>
 <!-- libs -->
 <%- include('../partials/exhibits-libs-common.ejs'); %>
 <script src="/exhibits-dashboard/static/libs/data_tables/datatables.min.js"></script>
 <!-- app -->
 <%- include('../partials/exhibits-app-common.ejs'); %>
 <script src="/exhibits-dashboard/static/app/dist/exhibits.module.min.js?<%=build_version%>"></script>
-<script src="/exhibits-dashboard/static/app/dist/items.module.min.js?<%=build_version%>"></script>
+<script src="/exhibits-dashboard/static/app/dist/items.common.vertical.timeline.form.module.min.js?<%=build_version%>"></script>
 <script src="/exhibits-dashboard/static/app/dist/items.timeline.module.min.js?<%=build_version%>"></script>
 <script src="/exhibits-dashboard/static/app/dist/items.list.displays.module.min.js?<%=build_version%>"></script>
+<script src="/exhibits-dashboard/static/app/dist/item.media.fields.module.min.js?<%=build_version%>"></script>
+<script src="/exhibits-dashboard/static/app/dist/items.common.vertical.timeline.item.form.module.min.js?<%=build_version%>"></script>
+<script src="/exhibits-dashboard/static/app/dist/media.picker.module.min.js?<%=build_version%>"></script>
+<script src="/exhibits-dashboard/static/app/dist/item.modal.module.min.js?<%=build_version%>"></script>
+<script src="/exhibits-dashboard/static/app/dist/timeline.page.module.min.js?<%=build_version%>"></script>
 <script>
     (async function () {
-        navModule.init();
         navModule.wire_nav_links();
-        await itemsTimelineModule.init();
-        await itemsTimelineModule.display_timeline_items();
+        await timelinePageModule.init();
     })();
 </script>
 </body>

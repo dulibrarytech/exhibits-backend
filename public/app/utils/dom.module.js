@@ -21,6 +21,7 @@ const domModule = (function () {
     'use strict';
 
     let obj = {};
+    const message_serials = new WeakMap();
 
     /**
      * Injects data into DOM via id or class
@@ -404,6 +405,39 @@ const domModule = (function () {
         el.appendChild(alert_div);
 
         return true;
+    };
+
+    function reveal(target) {
+
+        const header = document.querySelector('nav.fixed-top');
+        const top_edge = header === null ? 0 : Math.max(0, header.getBoundingClientRect().bottom);
+        const rect = target.getBoundingClientRect();
+
+        if (rect.top < top_edge || rect.bottom > window.innerHeight) {
+            target.scrollIntoView({ block: 'center' });
+        }
+    }
+
+    obj.show_message = function(target, type, text, dismiss_after = 0) {
+
+        const el = (typeof target === 'string') ? document.querySelector(target) : target;
+
+        if (!el || obj.set_alert(el, type, text) === false) {
+            return;
+        }
+
+        const serial = (message_serials.get(el) || 0) + 1;
+
+        message_serials.set(el, serial);
+        reveal(el);
+
+        if (dismiss_after > 0) {
+            setTimeout(() => {
+                if (message_serials.get(el) === serial) {
+                    obj.empty(el);
+                }
+            }, dismiss_after);
+        }
     };
 
     /**

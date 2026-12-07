@@ -379,6 +379,19 @@ describe('itemsListDisplayModule', () => {
             );
         });
 
+        it('points the title, the items link and the menu at the Timeline page, published or not', async () => {
+            const timeline_page = `${APP_PATH}/items/timeline/items?exhibit_id=exhibit-uuid-1&amp;timeline_id=timeline-uuid-1`;
+
+            for (const is_published of [0, 1]) {
+                const html = await itemsListDisplayModule.display_timelines(
+                    timeline_item({ internal_name: 'My timeline', is_published })
+                );
+                expect(html.split(timeline_page).length - 1).toBe(4);
+                expect(html).not.toContain('/items/vertical-timeline/edit');
+                expect(html).not.toContain('/items/vertical-timeline/details');
+            }
+        });
+
         it('uses internal_name (not title) for the row title', async () => {
             // tbl_timelines lost `title` in the titles-to-subheadings
             // migration; the staff-facing internal_name fills the title slot.
@@ -400,22 +413,55 @@ describe('itemsListDisplayModule', () => {
 
     describe('display_timeline_items', () => {
 
-        it('renders a text timeline event with the deep timeline routing and a sortable date cell', async () => {
+        it('renders a text timeline event with row actions and a sortable date cell', async () => {
             const html = await itemsListDisplayModule.display_timeline_items(
                 timeline_member_item({ title: 'Event title' })
             );
-            // Sets item.type='timelineitem' as a side effect.
             expect(html).toContain('timeline-item-uuid-1_timelineitem_text');
-            expect(html).toContain(
-                `${APP_PATH}/items/vertical-timeline/item/text/details?exhibit_id=exhibit-uuid-1&amp;timeline_id=timeline-uuid-1&amp;item_id=timeline-item-uuid-1`
-            );
-            // Delete URL is the timeline-item-specific path.
-            expect(html).toContain(
-                `${APP_PATH}/items/timeline/item/delete?exhibit_id=exhibit-uuid-1&amp;timeline_id=timeline-uuid-1&amp;item_id=timeline-item-uuid-1`
-            );
-            // Date cell formatted YYYY-MM-DD. Local-time ISO input
-            // (see fixture comment) keeps this stable across machines.
+            expect(html).toContain('data-action="details-item"');
+            expect(html).toContain('data-action="edit-item"');
+            expect(html).toContain('data-action="delete-item"');
+            expect(html).not.toContain('/items/vertical-timeline/item/');
+            expect(html).not.toContain('/items/timeline/item/delete');
             expect(html).toContain('<small>2025-04-15</small>');
+            expect(html).toContain('data-order="2025-04-15"');
+        });
+
+        it.each([
+            ['image'],
+            ['pdf'],
+            ['video'],
+            ['audio'],
+            ['text'],
+        ])('gives a %s timeline item row Edit and Delete until it is published', async (item_type) => {
+            const unpublished = await itemsListDisplayModule.display_timeline_items(
+                timeline_member_item({ item_type })
+            );
+            expect(unpublished).toContain(`timeline-item-uuid-1_timelineitem_${item_type}`);
+            expect(unpublished).toContain('data-action="edit-item"');
+            expect(unpublished).toContain('data-action="delete-item"');
+
+            const published = await itemsListDisplayModule.display_timeline_items(
+                timeline_member_item({ item_type, is_published: 1 })
+            );
+            expect(published).toContain('data-action="details-item"');
+            expect(published).not.toContain('data-action="edit-item"');
+            expect(published).not.toContain('data-action="delete-item"');
+        });
+
+        it('sorts an undated item as today (UTC), where the public site places it', async () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date('2026-12-08T02:00:00Z'));
+
+            try {
+                const html = await itemsListDisplayModule.display_timeline_items(
+                    timeline_member_item({ date: null })
+                );
+                expect(html).toContain('data-order="2026-12-08"');
+                expect(html).not.toMatch(/<small>\d{4}-\d{2}-\d{2}<\/small>/);
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('returns an empty string and writes an alert when timeline item is invalid', async () => {

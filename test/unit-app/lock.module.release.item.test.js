@@ -73,17 +73,6 @@ describe('lockModule.release_item', () => {
         expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 
-    it('releases a grid item the same way under either name', async () => {
-        await lockModule.release_item('grid', GRID_IDS, { force: true });
-        await lockModule.release_grid_item(GRID_IDS, { force: true });
-
-        const [by_container, by_old_name] = globalThis.httpModule.req.mock.calls.map((call) => call[0]);
-
-        expect(by_container.url).toBe('/exhibits-dashboard/api/v1/exhibits/exhibit-1/grids/grid-1/items/item-1/unlock?uid=7&force=true');
-        expect(by_old_name.url).toBe(by_container.url);
-        expect(by_old_name.headers).toEqual(by_container.headers);
-    });
-
     it('names the container when the request fails', async () => {
         globalThis.httpModule.req = vi.fn(async () => {
             throw new Error('offline');

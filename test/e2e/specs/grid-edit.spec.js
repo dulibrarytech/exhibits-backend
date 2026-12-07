@@ -245,6 +245,58 @@ test.describe('Grid page — grid form (grid.page.module)', () => {
         await expect(page.locator('#item-style-item2')).toBeChecked();
     });
 
+    test('keeps the form locked, style buttons included, until the grid has loaded', async ({ page }) => {
+        await stubDashboardDeps(page, {
+            exhibit: {
+                record: exhibitFixture({
+                    uuid: EXHIBIT_UUID,
+                    styles: {
+                        exhibit: {
+                            item1: { color: '#222', fontSize: '16px' },
+                            item2: { color: '#444', fontSize: '14px' },
+                        },
+                    },
+                }),
+            },
+        });
+        await stubGridRecordApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            record: gridRecordFixture({ uuid: GRID_UUID, text: 'Loaded grid', styles: 'item2', columns: 3 }),
+        });
+
+        let release_record;
+        const record_held = new Promise((resolve) => {
+            release_record = resolve;
+        });
+        await page.route(`**${APP_PATH}/api/v1/exhibits/${EXHIBIT_UUID}/grids/${GRID_UUID}`, async (route) => {
+            if (route.request().method() === 'GET') {
+                await record_held;
+            }
+            return route.fallback();
+        });
+
+        await page.goto(GRID_PAGE_URL);
+        await expect(page.locator('#item-style-item1')).toBeAttached();
+
+        await expect(page.locator('#item-style-item1')).toBeDisabled();
+        await expect(page.locator('#item-style-item2')).toBeDisabled();
+        await expect(page.locator('#grid-internal-name-input')).toBeDisabled();
+        await expect(page.locator('#grid-columns')).toBeDisabled();
+        await expect(page.locator('#grid-text-input .ql-editor')).toHaveAttribute('contenteditable', 'false');
+        await expect(page.locator('#save-item-btn')).toBeHidden();
+
+        release_record();
+
+        await expect(page.locator('#grid-text-input .ql-editor')).toHaveText('Loaded grid');
+        await expect(page.locator('#item-style-item2')).toBeChecked();
+        await expect(page.locator('#item-style-item1')).toBeEnabled();
+        await expect(page.locator('#grid-columns')).toHaveValue('3');
+        await expect(page.locator('#grid-columns')).toBeEnabled();
+        await expect(page.locator('#grid-text-input .ql-editor')).toHaveAttribute('contenteditable', 'true');
+        await expect(page.locator('#save-item-btn')).toBeVisible();
+        await expect(page.locator('table#grid-items tbody tr')).toHaveCount(4);
+    });
+
     test('lets columns be lowered on a grid that is short of items', async ({ page }) => {
         listed_items.splice(1);
 

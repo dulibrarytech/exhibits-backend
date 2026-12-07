@@ -900,7 +900,7 @@ const itemsListDisplayModule = (function() {
             const title = helperModule.strip_html(helperModule.unescape(item.internal_name || ''));
             const exhibit_id = encodeURIComponent(item.is_member_of_exhibit);
             const item_id = encodeURIComponent(item.uuid);
-            const details_url = `${APP_PATH}/items/vertical-timeline/details?exhibit_id=${exhibit_id}&item_id=${item_id}`;
+            const timeline_page_url = `${APP_PATH}/items/timeline/items?exhibit_id=${exhibit_id}&timeline_id=${item_id}`;
 
             tr.appendChild(build_compact_item_cell({
                 title: title,
@@ -908,12 +908,12 @@ const itemsListDisplayModule = (function() {
                 type_icon_class: 'fa fa-clock-o',
                 thumbnail_img: null,
                 is_locked: item.is_locked,
-                details_url: details_url
+                details_url: timeline_page_url
             }));
 
             // Child items cell (link to timeline items)
             tr.appendChild(build_child_items_cell({
-                url: `${APP_PATH}/items/timeline/items?exhibit_id=${exhibit_id}&timeline_id=${item_id}`,
+                url: timeline_page_url,
                 title: `View timeline items for ${title}`
             }));
 
@@ -926,14 +926,11 @@ const itemsListDisplayModule = (function() {
             tr.appendChild(status_td);
 
             // Actions dropdown
-            const edit_url = item.is_published === 1
-                ? `${APP_PATH}/items/vertical-timeline/details?exhibit_id=${exhibit_id}&item_id=${item_id}`
-                : `${APP_PATH}/items/vertical-timeline/edit?exhibit_id=${exhibit_id}&item_id=${item_id}`;
             const delete_url = `${APP_PATH}/items/delete?exhibit_id=${exhibit_id}&item_id=${item_id}&type=vertical_timeline`;
 
             tr.appendChild(build_actions_cell({
                 actions_id: `${item.uuid}-item-actions`,
-                edit_url: edit_url,
+                edit_url: timeline_page_url,
                 edit_label: item.is_published === 1 ? 'Details' : 'Edit',
                 edit_icon: item.is_published === 1 ? 'fa-folder-open' : 'fa-edit',
                 delete_url: delete_url,
@@ -1075,14 +1072,6 @@ const itemsListDisplayModule = (function() {
             };
             const type_icon_class = icon_map[item.item_type] || 'fa fa-file-o';
 
-            // Compute detail URL (always details page regardless of publish status)
-            const exhibit_id = encodeURIComponent(item.is_member_of_exhibit);
-            const timeline_id = encodeURIComponent(item.is_member_of_timeline);
-            const item_id = encodeURIComponent(item.uuid);
-            const details_url = item.item_type === 'text'
-                ? `${APP_PATH}/items/vertical-timeline/item/text/details?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`
-                : `${APP_PATH}/items/vertical-timeline/item/media/details?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`;
-
             // Compact item cell
             tr.appendChild(build_compact_item_cell({
                 title: title,
@@ -1090,12 +1079,14 @@ const itemsListDisplayModule = (function() {
                 type_icon_class: type_icon_class,
                 thumbnail_img: thumbnail_img,
                 is_locked: item.is_locked,
-                details_url: details_url
+                details_url: '#',
+                details_action: 'details-item'
             }));
 
             // Date cell (hidden column used for sorting)
             const date_td = create_table_cell('', '');
             date_td.style.textAlign = 'center';
+            date_td.dataset.order = new Date().toISOString().slice(0, 10);
 
             if (item.date) {
                 // Use UTC accessors so a date-only ISO string (parsed as
@@ -1107,6 +1098,8 @@ const itemsListDisplayModule = (function() {
                 const month = (item_date.getUTCMonth() + 1).toString().padStart(2, '0');
                 const day = item_date.getUTCDate().toString().padStart(2, '0');
                 const sort_date = `${year}-${month}-${day}`;
+
+                date_td.dataset.order = sort_date;
 
                 const date_small = document.createElement('small');
                 date_small.textContent = sort_date;
@@ -1124,25 +1117,14 @@ const itemsListDisplayModule = (function() {
             tr.appendChild(status_td);
 
             // Actions dropdown
-            let edit_url;
-            if (item.is_published === 1) {
-                edit_url = item.item_type === 'text'
-                    ? `${APP_PATH}/items/vertical-timeline/item/text/details?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`
-                    : `${APP_PATH}/items/vertical-timeline/item/media/details?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`;
-            } else {
-                edit_url = item.item_type === 'text'
-                    ? `${APP_PATH}/items/vertical-timeline/item/text/edit?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`
-                    : `${APP_PATH}/items/vertical-timeline/item/media/edit?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`;
-            }
-
-            const delete_url = `${APP_PATH}/items/timeline/item/delete?exhibit_id=${exhibit_id}&timeline_id=${timeline_id}&item_id=${item_id}`;
-
             tr.appendChild(build_actions_cell({
                 actions_id: `${item.uuid}-item-actions`,
-                edit_url: edit_url,
+                edit_url: '#',
+                edit_action: item.is_published === 1 ? 'details-item' : 'edit-item',
                 edit_label: item.is_published === 1 ? 'Details' : 'Edit',
                 edit_icon: item.is_published === 1 ? 'fa-folder-open' : 'fa-edit',
-                delete_url: delete_url,
+                delete_url: '#',
+                delete_action: 'delete-item',
                 is_published: item.is_published,
                 item_title: title,
                 // Timeline item list: no keyboard-reorder items in the actions menu.

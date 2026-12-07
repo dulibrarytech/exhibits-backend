@@ -45,13 +45,12 @@ function build_page() {
                     </div>
                 </div>
                 <div id="timeline-item-pane-text"></div>
-                <input type="hidden" id="is-published" />
             </div>
             <span id="timeline-item-modal-published-note" hidden></span>
             <button type="button" id="timeline-item-unlock-btn" hidden></button>
             <button type="button" id="timeline-item-edit-btn" hidden></button>
             <button type="button" id="timeline-item-save-btn"></button>
-            <button type="button" id="timeline-item-cancel-btn"><span class="btn-label">Cancel</span></button>
+            <button type="button" id="timeline-item-cancel-btn">Cancel</button>
         </div>
         <div class="modal" id="media-picker-modal"></div>
     `;

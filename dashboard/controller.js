@@ -242,66 +242,14 @@ const NAV_CONFIGS = {
         }
     },
 
-    timeline_edit_form: {
+    timeline_page: {
         show_preview: true,
         back: {
             id: 'back-to-items',
             label: 'Back to Exhibit Items',
             nav_path: '/items?exhibit_id={exhibit_id}'
         },
-        links: [
-            { id: 'timeline-items', label: 'Timeline Items', icon: 'fa fa-list', nav_path: '/items/timeline/items?exhibit_id={exhibit_id}&timeline_id={item_id}' }
-        ]
-    },
-
-    timeline_details: {
-        show_preview: true,
-        back: {
-            id: 'back-to-items',
-            label: 'Back to Exhibit Items',
-            nav_path: '/items?exhibit_id={exhibit_id}'
-        },
-        links: [
-            { id: 'timeline-items', label: 'Timeline Items', icon: 'fa fa-list', nav_path: '/items/timeline/items?exhibit_id={exhibit_id}&timeline_id={item_id}' }
-        ]
-    },
-
-    timeline_items_list: {
-        show_preview: true,
-        back: {
-            id: 'back-to-items',
-            label: 'Back to Exhibit Items',
-            nav_path: '/items?exhibit_id={exhibit_id}'
-        },
-        links: [
-            { id: 'timeline-media-item-link', label: 'Add Media Timeline Item', icon: 'ti-image', nav_path: '/items/vertical-timeline/item/media?exhibit_id={exhibit_id}&timeline_id={timeline_id}' },
-            { id: 'timeline-text-item-link', label: 'Add Text Timeline Item', icon: 'ti-align-center', nav_path: '/items/vertical-timeline/item/text?exhibit_id={exhibit_id}&timeline_id={timeline_id}' }
-        ]
-    },
-
-    timeline_item_form: {
-        show_preview: true,
-        back: {
-            id: 'back-to-items',
-            label: 'Back to Timeline Items',
-            nav_path: '/items/timeline/items?exhibit_id={exhibit_id}&timeline_id={timeline_id}'
-        }
-    },
-
-    timeline_item_details: {
-        back: {
-            id: 'back-to-items',
-            label: 'Back to Timeline Items',
-            nav_path: '/items/timeline/items?exhibit_id={exhibit_id}&timeline_id={timeline_id}'
-        }
-    },
-
-    timeline_items_delete_form: {
-        back: {
-            id: 'back-to-items',
-            label: 'Back to Timeline Items',
-            nav_path: '/items/timeline/items?exhibit_id={exhibit_id}&timeline_id={timeline_id}'
-        }
+        links: []
     },
 
     // ── Users ──
@@ -600,73 +548,33 @@ exports.get_dashboard_vertical_timeline_add_form = function (req, res) {
     });
 };
 
-exports.get_dashboard_vertical_timeline_details = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-details', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_details
-    });
+function redirect_to_timeline(res, exhibit_id, timeline_id) {
+
+    const params = new URLSearchParams();
+
+    if (typeof exhibit_id === 'string') {
+        params.set('exhibit_id', exhibit_id);
+    }
+
+    if (typeof timeline_id === 'string') {
+        params.set('timeline_id', timeline_id);
+    }
+
+    res.redirect(302, `${APP_PATH}/items/timeline/items?${params.toString()}`);
+}
+
+exports.redirect_to_timeline_page = function (req, res) {
+    redirect_to_timeline(res, req.query.exhibit_id, req.query.item_id);
 };
 
-exports.get_dashboard_vertical_timeline_edit_form = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-edit-form', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_edit_form
-    });
-};
-
-exports.get_dashboard_vertical_timeline_item_media_add_form = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-item-media-add-form', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_item_form
-    });
-};
-
-exports.get_dashboard_vertical_timeline_item_media_edit_form = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-item-media-edit-form', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_item_form
-    });
-};
-
-exports.get_dashboard_vertical_timeline_item_text_add_form = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-item-text-add-form', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_item_form
-    });
-};
-
-exports.get_dashboard_vertical_timeline_item_text_edit_form = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-item-text-edit-form', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_item_form
-    });
-};
-
-exports.get_dashboard_vertical_timeline_item_media_details = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-item-media-details', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_item_details
-    });
-};
-
-exports.get_dashboard_vertical_timeline_item_text_details = function (req, res) {
-    res.render('dist/timeline-items/dashboard-vertical-timeline-item-text-details', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_item_details
-    });
+exports.redirect_item_to_timeline_page = function (req, res) {
+    redirect_to_timeline(res, req.query.exhibit_id, req.query.timeline_id);
 };
 
 exports.get_dashboard_item_timeline_items = function (req, res) {
     res.render('dist/timeline-items/dashboard-timeline-items', {
         ...template_config,
-        nav: NAV_CONFIGS.timeline_items_list
-    });
-};
-
-exports.get_dashboard_timeline_items_delete_form = function (req, res) {
-    res.render('dist/timeline-items/dashboard-timeline-items-delete-form', {
-        ...template_config,
-        nav: NAV_CONFIGS.timeline_items_delete_form
+        nav: NAV_CONFIGS.timeline_page
     });
 };
 

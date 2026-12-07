@@ -85,7 +85,7 @@ async function open_row_action(page, item_id, action) {
     await expect(modal(page)).toBeVisible();
 }
 
-test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
+test.describe('Grid page — item pop-up (item.modal.module)', () => {
 
     test.beforeEach(async ({ page }) => {
         await seedAuth(page);
@@ -617,7 +617,7 @@ test.describe('Grid page — item pop-up (grid.item.modal.module)', () => {
             await expect(page.locator('#quote-attribution-input')).toBeDisabled();
             await expect(page.locator('#grid-item-edit-btn')).toBeVisible();
             await expect(page.locator('#grid-item-save-btn')).toBeHidden();
-            await expect(page.locator('#grid-item-cancel-btn')).toContainText('Close');
+            await expect(page.locator('#grid-item-cancel-btn')).toContainText('Cancel');
             await expect(page.locator('#grid-item-modal-published-note')).toContainText(
                 'Changes made to published exhibit grid items are immediately visible to the public'
             );

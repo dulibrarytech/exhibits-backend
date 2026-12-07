@@ -128,34 +128,34 @@ module.exports = function (app) {
         .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_add_form);
 
     app.route(APP_PATH + '/items/vertical-timeline/details')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_details);
+        .get(PAGE_AUTH, CONTROLLER.redirect_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/edit')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_edit_form);
+        .get(PAGE_AUTH, CONTROLLER.redirect_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/item/media')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_item_media_add_form);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/item/media/edit')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_item_media_edit_form);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/item/text')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_item_text_add_form);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/item/text/edit')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_item_text_edit_form);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/item/media/details')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_item_media_details);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/vertical-timeline/item/text/details')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_vertical_timeline_item_text_details);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/timeline/items')
         .get(PAGE_AUTH, CONTROLLER.get_dashboard_item_timeline_items);
 
     app.route(APP_PATH + '/items/timeline/item/delete')
-        .get(PAGE_AUTH, CONTROLLER.get_dashboard_timeline_items_delete_form);
+        .get(PAGE_AUTH, CONTROLLER.redirect_item_to_timeline_page);
 
     app.route(APP_PATH + '/items/delete')
         .get(PAGE_AUTH, CONTROLLER.get_dashboard_items_delete_form);

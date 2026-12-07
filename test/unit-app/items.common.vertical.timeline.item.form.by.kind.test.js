@@ -9,10 +9,13 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/timeline-items/items.common.vertical.timeline.item.form.module.js',
 );
-
-const REQUIRED_LABEL = 'Exhibit Text <span class="badge badge-required">Required</span>';
+const SHARED_PATH = resolve(__dirname, '../../public/app/item.media.fields.module.js');
 
 function load_module() {
+    (0, eval)(readFileSync(SHARED_PATH, 'utf8').replace(
+        /^const\s+itemMediaFieldsModule\s*=/m,
+        'globalThis.itemMediaFieldsModule =',
+    ));
     const src = readFileSync(MODULE_PATH, 'utf8');
     const patched = src.replace(
         /^const\s+itemsCommonVerticalTimelineItemFormModule\s*=/m,
@@ -50,13 +53,10 @@ function build_form() {
             </div>
         </div>
         <div id="item-data-card" class="card">
-            <div class="card-header">
-                <div class="btn-group"><span id="created"></span></div>
-            </div>
             <span id="item-title-input-label">Title</span>
             <input type="text" id="item-title-input" />
             <input type="date" id="item-date-input" />
-            <span id="item-text-input-label">${REQUIRED_LABEL}</span>
+            <span id="item-text-input-label">Exhibit Text</span>
             <input type="text" id="item-text-input" />
             <div id="is-media-only-description" style="display: none">
                 <input type="text" id="item-description-input" />
@@ -134,14 +134,12 @@ describe('itemsCommonVerticalTimelineItemFormModule by item kind', () => {
             expect(display_of('#embed-item-group')).toBe('none');
         });
 
-        it('shows the media-only fields and drops the required badge for a media item', () => {
+        it('shows the media-only fields for a media item', () => {
             form.prepare('media');
 
-            expect(document.querySelector('#item-text-input-label').innerHTML).toBe('Exhibit Text');
             expect(display_of('#is-media-only-description')).toBe('');
             expect(display_of('#is-media-only-caption')).toBe('');
             expect(display_of('#embed-item-group')).toBe('');
-            expect(document.querySelector('#item-media-card .card-header #created')).not.toBeNull();
             expect(globalThis.helperModule.bind_embed_description)
                 .toHaveBeenCalledWith('embed-item', 'item-description-input');
         });
@@ -171,7 +169,6 @@ describe('itemsCommonVerticalTimelineItemFormModule by item kind', () => {
         it('changes nothing for a kind it does not know', () => {
             form.prepare('content_block');
 
-            expect(document.querySelector('#item-text-input-label').innerHTML).toBe(REQUIRED_LABEL);
             expect(display_of('#is-media-only-description')).toBe('none');
             expect(display_of('#embed-item-group')).toBe('');
             expect(globalThis.helperModule.bind_embed_description).not.toHaveBeenCalled();
@@ -390,49 +387,6 @@ describe('itemsCommonVerticalTimelineItemFormModule by item kind', () => {
                 date: '2024-01-15',
                 item_type: 'text',
             });
-        });
-    });
-
-    describe('init on the item pages', () => {
-
-        beforeEach(() => {
-            globalThis.authModule.check_auth = vi.fn(async () => true);
-            globalThis.navModule = { init: vi.fn() };
-            globalThis.helperModule.show_form = vi.fn();
-        });
-
-        it('sets up a media edit page as before', async () => {
-            window.history.pushState({}, '', '/exhibits-dashboard/items/vertical-timeline/item/media/edit');
-
-            await form.init();
-            document.querySelector('#pick-item-media-btn').click();
-
-            expect(globalThis.mediaPickerModule.open).toHaveBeenCalledTimes(1);
-            expect(document.querySelector('#item-media-card .card-header #created')).not.toBeNull();
-            expect(document.querySelector('#item-text-input-label').innerHTML).toBe('Exhibit Text');
-            expect(display_of('#is-media-only-description')).toBe('');
-            expect(display_of('#is-media-only-caption')).toBe('');
-        });
-
-        it('leaves the picker alone on a media details page', async () => {
-            window.history.pushState({}, '', '/exhibits-dashboard/items/vertical-timeline/item/media/details');
-            delete globalThis.mediaPickerModule;
-
-            await form.init();
-
-            expect(console.error).not.toHaveBeenCalled();
-            expect(display_of('#is-media-only-description')).toBe('');
-        });
-
-        it('leaves a text page as it is', async () => {
-            window.history.pushState({}, '', '/exhibits-dashboard/items/vertical-timeline/item/text/edit');
-
-            await form.init();
-
-            expect(document.querySelector('#item-text-input-label').innerHTML).toBe(REQUIRED_LABEL);
-            expect(document.querySelector('#item-data-card .card-header #created')).not.toBeNull();
-            expect(display_of('#is-media-only-description')).toBe('none');
-            expect(globalThis.helperModule.bind_embed_description).not.toHaveBeenCalled();
         });
     });
 });

@@ -28,7 +28,7 @@ const itemsGridModule = (function () {
     let is_list_wired = false;
     let item_count = 0;
     let saved_columns = null;
-    const message_serials = new WeakMap();
+    const LIST_MESSAGE = '#grid-items-message';
 
     obj.get_item_count = function () {
         return item_count;
@@ -36,39 +36,6 @@ const itemsGridModule = (function () {
 
     obj.get_columns = function () {
         return saved_columns;
-    };
-
-    function reveal(target) {
-
-        const header = document.querySelector('nav.fixed-top');
-        const top_edge = header === null ? 0 : Math.max(0, header.getBoundingClientRect().bottom);
-        const rect = target.getBoundingClientRect();
-
-        if (rect.top < top_edge || rect.bottom > window.innerHeight) {
-            target.scrollIntoView({ block: 'center' });
-        }
-    }
-
-    obj.show_message = function (type, text, dismiss_after = 0, selector = '#grid-items-message') {
-
-        const target = document.querySelector(selector);
-
-        if (target === null || domModule.set_alert(target, type, text) === false) {
-            return;
-        }
-
-        const serial = (message_serials.get(target) || 0) + 1;
-
-        message_serials.set(target, serial);
-        reveal(target);
-
-        if (dismiss_after > 0) {
-            setTimeout(() => {
-                if (message_serials.get(target) === serial) {
-                    domModule.empty(target);
-                }
-            }, dismiss_after);
-        }
     };
 
     /**
@@ -463,7 +430,7 @@ const itemsGridModule = (function () {
             }
 
             if (response && response.status === 403) {
-                obj.show_message('danger', 'You do not have permission to publish this record.', 5000);
+                domModule.show_message(LIST_MESSAGE, 'danger', 'You do not have permission to publish this record.', 5000);
                 return false;
             }
 
@@ -472,20 +439,20 @@ const itemsGridModule = (function () {
             // on screen — it is actionable, not a passing notice.
             if (response && response.status === 422) {
                 const server_message = response.data?.message ?? 'Unable to publish grid item';
-                obj.show_message('warning', server_message);
+                domModule.show_message(LIST_MESSAGE, 'warning', server_message);
                 return false;
             }
 
             const failure_message = response?.data?.message;
 
-            obj.show_message('danger', typeof failure_message === 'string' && failure_message.length > 0
+            domModule.show_message(LIST_MESSAGE, 'danger', typeof failure_message === 'string' && failure_message.length > 0
                 ? failure_message
                 : 'Unable to publish the grid item. Please try again.');
 
             return false;
 
         } catch (error) {
-            obj.show_message('danger', error.message);
+            domModule.show_message(LIST_MESSAGE, 'danger', error.message);
         }
     }
 
@@ -517,7 +484,7 @@ const itemsGridModule = (function () {
             });
 
             if (response !== undefined && response.status === 403) {
-                obj.show_message('danger', 'You do not have permission to unpublish this record.', 5000);
+                domModule.show_message(LIST_MESSAGE, 'danger', 'You do not have permission to unpublish this record.', 5000);
                 return false;
             }
 
@@ -527,7 +494,7 @@ const itemsGridModule = (function () {
             // it on screen: it is actionable, not a passing notice.
             if (response !== undefined && response.status === 422) {
                 const server_message = response.data?.message ?? 'Unable to unpublish grid item';
-                obj.show_message('warning', server_message);
+                domModule.show_message(LIST_MESSAGE, 'warning', server_message);
                 return false;
             }
 
@@ -537,20 +504,20 @@ const itemsGridModule = (function () {
             }
 
             if (response !== undefined && response.status === 204) {
-                obj.show_message('warning', 'Unable to unpublish grid item', 5000);
+                domModule.show_message(LIST_MESSAGE, 'warning', 'Unable to unpublish grid item', 5000);
                 return false;
             }
 
             const failure_message = response?.data?.message;
 
-            obj.show_message('danger', typeof failure_message === 'string' && failure_message.length > 0
+            domModule.show_message(LIST_MESSAGE, 'danger', typeof failure_message === 'string' && failure_message.length > 0
                 ? failure_message
                 : 'Unable to unpublish the grid item. Please try again.');
 
             return false;
 
         } catch (error) {
-            obj.show_message('danger', error.message);
+            domModule.show_message(LIST_MESSAGE, 'danger', error.message);
         }
     }
 

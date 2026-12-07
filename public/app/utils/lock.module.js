@@ -243,15 +243,6 @@ const lockModule = (function () {
                     grid_id: helperModule.get_parameter_by_name('grid_id'),
                     item_id: helperModule.get_parameter_by_name('item_id')
                 })
-            },
-            {
-                paths: ['items/vertical-timeline/item/media/edit', 'items/vertical-timeline/item/text/edit'],
-                endpoint_key: 'exhibits.timeline_item_unlock_record.post.endpoint',
-                params: (exhibit_id) => ({
-                    exhibit_id,
-                    timeline_id: helperModule.get_parameter_by_name('timeline_id'),
-                    item_id: helperModule.get_parameter_by_name('item_id')
-                })
             }
         ];
 
@@ -514,10 +505,6 @@ const lockModule = (function () {
             console.error(`Error releasing ${container} item:`, error.message);
             return false;
         }
-    };
-
-    obj.release_grid_item = function (ids, options = {}) {
-        return obj.release_item('grid', ids, options);
     };
 
     // Setup automatic unlock on page unload

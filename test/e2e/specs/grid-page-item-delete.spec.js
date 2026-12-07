@@ -85,6 +85,26 @@ test.describe('Grid page — deleting a grid item (grid.page.module)', () => {
         expect(new URL(page.url()).pathname).toBe(`${APP_PATH}/items/grid/items`);
     });
 
+    test('moves focus to the main area after a delete, even when the list is slow to come back', async ({ page }) => {
+        const { state, items } = await open_grid_page(page, { columns: 2, count: 3 });
+        await page.route((url) => url.pathname.endsWith(`/grids/${GRID_UUID}/items`), async (route) => {
+            if (route.request().method() === 'GET') {
+                await new Promise((resolve) => setTimeout(resolve, 1500));
+            }
+            return route.fallback();
+        });
+
+        await choose_delete(page, ITEM_IDS[0]);
+        await expect(delete_modal(page)).toBeVisible();
+        items.shift();
+        await page.click('#grid-item-delete-confirm-btn');
+
+        await expect(delete_modal(page)).toBeHidden();
+        await expect(page.locator('table#grid-items tbody tr')).toHaveCount(2);
+        await expect(page.locator('#main')).toBeFocused();
+        expect(state.deleteCount).toBe(1);
+    });
+
     test('Cancel keeps the item and returns focus to its menu', async ({ page }) => {
         const { state } = await open_grid_page(page, { columns: 2, count: 3 });
 

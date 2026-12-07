@@ -67,12 +67,12 @@ test.describe('Add timeline form (items.add.vertical.timeline.form.module)', () 
         // Module redirects to /items/vertical-timeline/edit?... after
         // success. Use 'commit' to avoid CDN-stall flake on destination.
         await page.waitForURL(
-            new RegExp(`${APP_PATH}/items/vertical-timeline/edit`),
+            new RegExp(`${APP_PATH}/items/timeline/items`),
             { waitUntil: 'commit' }
         );
         const url = new URL(page.url());
         expect(url.searchParams.get('exhibit_id')).toBe(EXHIBIT_UUID);
-        expect(url.searchParams.get('item_id')).toBe('timeline-uuid-new');
+        expect(url.searchParams.get('timeline_id')).toBe('timeline-uuid-new');
     });
 
     test('blocks the save and shows an alert when internal name is empty', async ({ page }) => {

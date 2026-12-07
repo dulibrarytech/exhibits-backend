@@ -47,7 +47,7 @@ const gridPageModule = (function () {
     }
 
     function notify(selector, type, text) {
-        itemsGridModule.show_message(type, text, type === 'success' ? SUCCESS_MESSAGE_DELAY : 0, selector);
+        domModule.show_message(selector, type, text, type === 'success' ? SUCCESS_MESSAGE_DELAY : 0);
     }
 
     function grid_endpoint(method) {
@@ -357,6 +357,7 @@ const gridPageModule = (function () {
             const response = await httpModule.request('DELETE', `${endpoint}?type=grid_item`);
 
             if (response && response.status === 204) {
+                pending_delete = null;
                 $(DELETE_MODAL).modal('hide');
                 await itemsGridModule.display_grid_items();
                 notify(LIST_MESSAGE, 'success', 'Grid item deleted');
@@ -466,6 +467,9 @@ const gridPageModule = (function () {
         };
 
         await itemsCommonStandardGridFormModule.init();
+        set_form_read_only(true);
+        await itemsCommonStandardGridFormModule.wait_for_styles();
+        set_form_read_only(true);
 
         itemModalModule.init({
             container: 'grid',

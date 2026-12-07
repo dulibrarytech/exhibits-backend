@@ -22,12 +22,13 @@ const {
     stubStandardItemApi,
     stubHeadingRecordsApi,
     stubGridItemRecordApi,
-    stubTimelineItemApi,
+    stubTimelineRecordApi,
+    stubTimelineItemsApi,
     stubMediaApi,
     exhibitFixture,
     standardItemRecordFixture,
     gridItemRecordFixture,
-    timelineItemRecordFixture,
+    timelineRecordFixture,
 } = require('../fixtures/api-stubs');
 
 const APP_PATH = process.env.APP_PATH || '/exhibits-dashboard';
@@ -80,12 +81,15 @@ test.describe('Caption field is plain text, not an RTE', () => {
         await assert_is_plain_textarea(page);
     });
 
-    test('timeline item media form renders a textarea, not an editor', async ({ page }) => {
-        await stubTimelineItemApi(page, { exhibitId: EXHIBIT_UUID, timelineId: TIMELINE_UUID });
-        await page.goto(
-            `${APP_PATH}/items/vertical-timeline/item/media`
-            + `?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}`
-        );
+    test('timeline item pop-up renders a textarea, not an editor', async ({ page }) => {
+        await stubTimelineRecordApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            record: timelineRecordFixture({ uuid: TIMELINE_UUID }),
+        });
+        await stubTimelineItemsApi(page, { exhibitId: EXHIBIT_UUID, timelineId: TIMELINE_UUID, items: [] });
+        await page.goto(`${APP_PATH}/items/timeline/items?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}`);
+        await page.click('#add-timeline-item-btn');
+        await expect(page.locator('#timeline-item-modal')).toBeVisible();
         await assert_is_plain_textarea(page);
     });
 
@@ -195,27 +199,6 @@ test.describe('Caption field is plain text, not an RTE', () => {
         await page.goto(
             `${APP_PATH}/items/grid/item/media/details`
             + `?exhibit_id=${EXHIBIT_UUID}&grid_id=${GRID_UUID}&item_id=${ITEM_UUID}`
-        );
-
-        await assert_caption_markup_renders(page);
-    });
-
-    test('timeline item details page renders the caption markup', async ({ page }) => {
-        await stubTimelineItemApi(page, {
-            exhibitId: EXHIBIT_UUID,
-            timelineId: TIMELINE_UUID,
-            record: timelineItemRecordFixture({
-                uuid: ITEM_UUID,
-                caption: CREDIT_CAPTION,
-                item_type: 'image',
-                mime_type: 'image/jpeg',
-                media_uuid: 'media-uuid-existing',
-            }),
-        });
-
-        await page.goto(
-            `${APP_PATH}/items/vertical-timeline/item/media/details`
-            + `?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}&item_id=${ITEM_UUID}`
         );
 
         await assert_caption_markup_renders(page);

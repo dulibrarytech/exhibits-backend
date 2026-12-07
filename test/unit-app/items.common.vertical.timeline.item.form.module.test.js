@@ -17,10 +17,7 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/timeline-items/items.common.vertical.timeline.item.form.module.js',
 );
-
-function navigate(pathname) {
-    window.history.pushState({}, '', pathname);
-}
+const SHARED_PATH = resolve(__dirname, '../../public/app/item.media.fields.module.js');
 
 function build_form({ media = false } = {}) {
     document.body.innerHTML = `
@@ -52,6 +49,11 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
         globalThis.endpointsModule = {
             get_app_path: () => '/exhibits-dashboard',
         };
+        (0, eval)(readFileSync(SHARED_PATH, 'utf8').replace(
+            /^const\s+itemMediaFieldsModule\s*=/m,
+            'globalThis.itemMediaFieldsModule =',
+        ));
+
         const src = readFileSync(MODULE_PATH, 'utf8');
         const patched = src.replace(
             /^const\s+itemsCommonVerticalTimelineItemFormModule\s*=/m,
@@ -83,7 +85,6 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
             set_field_error: vi.fn(),
             clear_field_error: vi.fn(),
         };
-        navigate('/items/timeline/item/text');
         build_form();
     });
 
@@ -93,7 +94,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
             set_value('#item-date-input', '');
 
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('text');
 
             expect(result).toBe(false);
             expect(globalThis.domModule.set_alert).toHaveBeenCalledWith(
@@ -126,7 +127,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
                 force_date_value(bad);
 
                 const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                    .get_common_timeline_item_form_fields();
+                    .collect('text');
 
                 expect(result, `expected '${bad}' to be rejected`).toBe(false);
             }
@@ -141,7 +142,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
             force_date_value('2026-99-99');
 
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('text');
 
             expect(result).toBe(false);
             expect(globalThis.domModule.set_alert).toHaveBeenCalledWith(
@@ -153,7 +154,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
 
         it('clears prior field errors before validating', () => {
             globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('text');
 
             expect(globalThis.domModule.clear_field_error).toHaveBeenCalledWith(
                 '#item-date-input',
@@ -170,7 +171,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
 
         it('assembles a text item with default type and mime type', () => {
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('text');
 
             expect(result).toMatchObject({
                 title: 'Item title',
@@ -184,7 +185,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
 
         it('does not require a media selection on the text path', () => {
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('text');
 
             expect(result).not.toBe(false);
         });
@@ -193,7 +194,6 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
     describe('media path', () => {
 
         beforeEach(() => {
-            navigate('/items/timeline/item/media');
             build_form({ media: true });
         });
 
@@ -201,7 +201,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
             set_value('#item-media-uuid', '');
 
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('media');
 
             expect(result).toBe(false);
             expect(globalThis.domModule.set_alert).toHaveBeenCalledWith(
@@ -218,7 +218,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
 
         it('assembles the media item from the picker hidden inputs', () => {
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('media');
 
             expect(result).toMatchObject({
                 date: '2026-04-15',
@@ -235,7 +235,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
             set_value('#thumbnail-media-uuid', '');
 
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('media');
 
             expect(result.thumbnail_media_uuid).toBe('');
         });
@@ -243,12 +243,12 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
         it('serializes the embed checkbox to 1/0', () => {
             document.querySelector('#embed-item').checked = true;
             const embedded = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('media');
             expect(embedded.is_embedded).toBe(1);
 
             document.querySelector('#embed-item').checked = false;
             const not_embedded = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('media');
             expect(not_embedded.is_embedded).toBe(0);
         });
     });
@@ -261,7 +261,7 @@ describe('itemsCommonVerticalTimelineItemFormModule', () => {
             });
 
             const result = globalThis.itemsCommonVerticalTimelineItemFormModule
-                .get_common_timeline_item_form_fields();
+                .collect('text');
 
             expect(result).toBe(false);
             expect(console.error).toHaveBeenCalled();

@@ -8,11 +8,16 @@ const {
     stubGridRecordApi,
     stubGridItemsApi,
     stubGridItemRecordApi,
+    stubTimelineRecordApi,
+    stubTimelineItemsApi,
+    stubTimelineItemRecordApi,
     stubMediaLibraryListApi,
     exhibitFixture,
     gridRecordFixture,
     gridItemFixture,
     gridItemRecordFixture,
+    timelineRecordFixture,
+    timelineItemRecordFixture,
     mediaRecordFixture,
 } = require('../fixtures/api-stubs');
 
@@ -309,6 +314,125 @@ test.describe('Expired session on the grid page', () => {
         await row(page, ITEM).locator('.suppress-item').click();
 
         await expect(page.locator('#grid-items-message')).toContainText('Unable to unpublish the grid item. Please try again.');
+    });
+});
+
+test.describe('Expired session on the timeline page', () => {
+
+    const TIMELINE_UUID = '770e8400-e29b-41d4-a716-446655440300';
+    const TIMELINE_MEMBERSHIP = { is_member_of_exhibit: EXHIBIT_UUID, is_member_of_timeline: TIMELINE_UUID };
+    const timeline_row = (page, id) => page.locator(`tr[id^="${id}_timelineitem_"]`);
+    const timeline_popup_notice = (page) => page.locator('#timeline-item-modal .modal-body > .session-notice');
+
+    async function open_timeline_page(page) {
+        await stubMediaLibraryListApi(page, { records: [mediaRecordFixture()] });
+        await stubTimelineRecordApi(page, { exhibitId: EXHIBIT_UUID, record: timelineRecordFixture({ uuid: TIMELINE_UUID }) });
+        await stubTimelineItemsApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            timelineId: TIMELINE_UUID,
+            items: [0, 1, 2].map((index) => timelineItemRecordFixture({
+                uuid: item_id(index),
+                title: `Event ${index + 1}`,
+                date: `19${51 + index}-01-01`,
+                ...TIMELINE_MEMBERSHIP,
+            })),
+        });
+        await stubTimelineItemRecordApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            timelineId: TIMELINE_UUID,
+            records: {
+                [ITEM]: timelineItemRecordFixture({
+                    uuid: ITEM, title: 'Event 1', text: 'Saved body', date: '1951-01-01',
+                    is_locked: 1, locked_by_user: 1, ...TIMELINE_MEMBERSHIP,
+                }),
+            },
+        });
+        await page.goto(`${APP_PATH}/items/timeline/items?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}`);
+        await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(3);
+        await expect(page.locator('#timeline-internal-name-input')).toHaveValue('Sample timeline internal name');
+    }
+
+    test.beforeEach(async ({ page }) => {
+        await seedAuth(page);
+        await stubDashboardDeps(page, {
+            exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID, title: 'Timeline host exhibit' }) },
+        });
+    });
+
+    test('Edit shows the sign-in notice instead of an error and does not open the pop-up', async ({ page }) => {
+        await open_timeline_page(page);
+        await expire_session(page);
+
+        await row_menu(page, ITEM).click();
+        await row_action(page, ITEM, 'edit-item').click();
+
+        await expect(banner(page)).toContainText(PLAIN_TEXT);
+        await expect(page.locator('#timeline-items-message')).toBeEmpty();
+        await expect(page.locator('#timeline-item-modal')).toBeHidden();
+    });
+
+    test('Add timeline item shows the notice, not a permission message', async ({ page }) => {
+        await open_timeline_page(page);
+        await expire_session(page);
+
+        await page.click('#add-timeline-item-btn');
+
+        await expect(banner(page)).toContainText(PLAIN_TEXT);
+        await expect(page.locator('#timeline-items-message')).toBeEmpty();
+        await expect(page.locator('#timeline-item-modal')).toBeHidden();
+    });
+
+    test('a failed Save in the pop-up keeps the work and says it was not saved', async ({ page }) => {
+        await open_timeline_page(page);
+        await row_menu(page, ITEM).click();
+        await row_action(page, ITEM, 'edit-item').click();
+        await expect(page.locator('#timeline-item-modal')).toBeVisible();
+        await page.fill('#item-text-input .ql-editor', 'Careful edits');
+        await expire_session(page);
+
+        await page.click('#timeline-item-save-btn');
+
+        await expect(timeline_popup_notice(page)).toContainText(UNSAVED_TEXT);
+        await expect(timeline_popup_notice(page)).toContainText(HINT_TEXT);
+        await expect(page.locator('#timeline-item-modal')).toBeVisible();
+        await expect(page.locator('#item-text-input .ql-editor')).toHaveText('Careful edits');
+        await expect(page.locator('#timeline-item-modal-message')).toBeEmpty();
+        await expect(page.getByText('Unauthorized request')).toHaveCount(0);
+    });
+
+    test('Save on the timeline card shows the notice, not the server text', async ({ page }) => {
+        await open_timeline_page(page);
+        await expire_session(page);
+
+        await page.fill('#timeline-internal-name-input', 'Renamed timeline');
+        await page.click('#save-timeline-btn');
+
+        await expect(banner(page)).toContainText(PLAIN_TEXT);
+        await expect(page.locator('#message')).toBeEmpty();
+        await expect(page.getByText('Unauthorized request')).toHaveCount(0);
+    });
+
+    test('Publish shows the notice', async ({ page }) => {
+        await open_timeline_page(page);
+        await expire_session(page);
+
+        await timeline_row(page, ITEM).locator('.publish-item').click();
+
+        await expect(banner(page)).toContainText(PLAIN_TEXT);
+        await expect(page.locator('#timeline-items-message')).toBeEmpty();
+    });
+
+    test('Delete shows the notice inside its pop-up', async ({ page }) => {
+        await open_timeline_page(page);
+        await row_menu(page, ITEM).click();
+        await row_action(page, ITEM, 'delete-item').click();
+        await expect(page.locator('#timeline-item-delete-modal')).toBeVisible();
+        await expire_session(page);
+
+        await page.click('#timeline-item-delete-confirm-btn');
+
+        await expect(page.locator('#timeline-item-delete-modal .modal-body > .session-notice')).toContainText(PLAIN_TEXT);
+        await expect(page.locator('#timeline-item-delete-message')).toBeEmpty();
     });
 });
 

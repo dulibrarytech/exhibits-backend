@@ -907,9 +907,7 @@ const itemsModule = (function() {
 
             case 'timeline':
                 item_category = 'timeline';
-                edit_url = is_published
-                    ? `${APP_PATH}/items/vertical-timeline/details?exhibit_id=${encoded_exhibit_id}&item_id=${encoded_uuid}`
-                    : `${APP_PATH}/items/vertical-timeline/edit?exhibit_id=${encoded_exhibit_id}&item_id=${encoded_uuid}`;
+                edit_url = `${APP_PATH}/items/timeline/items?exhibit_id=${encoded_exhibit_id}&timeline_id=${encoded_uuid}`;
                 edit_label = is_published ? 'Details' : 'Edit';
                 edit_icon = is_published ? 'fa-folder-open' : 'fa-edit';
                 break;

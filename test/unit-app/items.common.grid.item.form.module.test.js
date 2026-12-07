@@ -21,6 +21,7 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/grid-items/items.common.grid.item.form.module.js',
 );
+const SHARED_PATH = resolve(__dirname, '../../public/app/item.media.fields.module.js');
 
 const APP_PATH = '/exhibits-dashboard';
 
@@ -87,6 +88,11 @@ describe('itemsCommonGridItemFormModule', () => {
         globalThis.endpointsModule = {
             get_app_path: () => window.localStorage.getItem('exhibits_app_path') || '/exhibits-dashboard',
         };
+
+        (0, eval)(readFileSync(SHARED_PATH, 'utf8').replace(
+            /^const\s+itemMediaFieldsModule\s*=/m,
+            'globalThis.itemMediaFieldsModule =',
+        ));
 
         const src = readFileSync(MODULE_PATH, 'utf8');
         const patched = src.replace(

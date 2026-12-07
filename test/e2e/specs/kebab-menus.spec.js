@@ -11,6 +11,7 @@ const {
     stubMixedItemsListApi,
     stubGridItemsApi,
     stubGridRecordApi,
+    stubTimelineItemsApi,
     exhibitFixture,
     gridItemFixture,
     gridRecordFixture,
@@ -141,26 +142,6 @@ async function open_exhibits_list(page) {
     await expect(page.locator('.exhibit-actions-toggle')).toHaveCount(ROWS.length);
 }
 
-/*
- * api-stubs has no list stub for timeline items (stubTimelineItemApi owns
- * the single-record routes), so the list GET is answered here.
- */
-async function stubTimelineItemsListApi(page, items) {
-    await page.route(
-        `**${APP_PATH}/api/v1/exhibits/${EXHIBIT_UUID}/timelines/${TIMELINE_UUID}/items`,
-        (route) => {
-            if (route.request().method() !== 'GET') {
-                return route.fallback();
-            }
-            return route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({ data: items }),
-            });
-        }
-    );
-}
-
 test.describe('Kebab action menus (#208)', () => {
 
     test.describe('one menu open at a time, clear of its toggle', () => {
@@ -227,13 +208,17 @@ test.describe('Kebab action menus (#208)', () => {
             await stubDashboardDeps(page, {
                 exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID, title: 'Timeline host exhibit' }) },
             });
-            await stubTimelineItemsListApi(page, ROWS.map((i) => timelineItemRecordFixture({
-                uuid: `timeline-item-${i}`,
-                title: `Timeline item ${i}`,
-                date: `2026-04-1${i}`,
-                is_member_of_exhibit: EXHIBIT_UUID,
-                is_member_of_timeline: TIMELINE_UUID,
-            })));
+            await stubTimelineItemsApi(page, {
+                exhibitId: EXHIBIT_UUID,
+                timelineId: TIMELINE_UUID,
+                items: ROWS.map((i) => timelineItemRecordFixture({
+                    uuid: `timeline-item-${i}`,
+                    title: `Timeline item ${i}`,
+                    date: `2026-04-1${i}`,
+                    is_member_of_exhibit: EXHIBIT_UUID,
+                    is_member_of_timeline: TIMELINE_UUID,
+                })),
+            });
 
             await page.goto(`${APP_PATH}/items/timeline/items?exhibit_id=${EXHIBIT_UUID}&timeline_id=${TIMELINE_UUID}`);
             await expect(page.locator('table#timeline-items .item-actions-toggle')).toHaveCount(ROWS.length);

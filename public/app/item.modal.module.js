@@ -323,11 +323,6 @@ const itemModalModule = (function () {
         set_hidden(id_selector('edit-btn'), options.edit !== true);
         set_hidden(id_selector('unlock-btn'), options.unlock !== true);
         set_hidden(id_selector('modal-published-note'), options.published_note !== true);
-
-        const cancel_label = element(`${id_selector('cancel-btn')} .btn-label`);
-        if (cancel_label !== null) {
-            cancel_label.textContent = options.save === true ? 'Cancel' : 'Close';
-        }
     }
 
     function set_mode(mode) {

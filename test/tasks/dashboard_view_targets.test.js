@@ -55,8 +55,4 @@ describe('dashboard controller view targets', () => {
 
         expect(missing).toEqual([]);
     });
-
-    test('the timeline-items delete form specifically exists (regression)', () => {
-        expect(fs.existsSync(path.join(VIEWS_DIR, 'timeline-items', 'dashboard-timeline-items-delete-form.ejs'))).toBe(true);
-    });
 });
