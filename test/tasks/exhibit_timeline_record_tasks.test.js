@@ -639,6 +639,31 @@ describe('Exhibit_timeline_record_tasks', () => {
         });
     });
 
+    describe('get_timeline_item_edit_record', () => {
+        const get_locked_record = async (locked_by_user, uid) => {
+            mockQuery.leftJoin = jest.fn().mockReturnThis();
+            mockDB.raw = jest.fn(() => 'RAW');
+            timelineTasks.TABLE = { ...mockTABLE, media_library_records: 'tbl_media_library' };
+            mockQuery.timeout.mockResolvedValue({ uuid: timelineItemUUID, is_locked: 1, locked_by_user: locked_by_user });
+
+            return timelineTasks.get_timeline_item_edit_record(uid, exhibitUUID, timelineUUID, timelineItemUUID);
+        };
+
+        test('returns an item locked by another user, still locked by them', async () => {
+            const record = await get_locked_record('99', '7');
+
+            expect(record.is_locked).toBe(1);
+            expect(record.locked_by_user).toBe('99');
+        });
+
+        test('returns an item already locked by this user', async () => {
+            const record = await get_locked_record('7', '7');
+
+            expect(record.is_locked).toBe(1);
+            expect(record.locked_by_user).toBe('7');
+        });
+    });
+
     // ==================== INTEGRATION TESTS ====================
     describe('Integration Tests', () => {
         test('should validate complete data flow', () => {
@@ -825,6 +850,75 @@ describe('Exhibit_timeline_record_tasks', () => {
         test('should reject symbol as string', () => {
             expect(() => timelineTasks._validate_string(Symbol('test'), 'field'))
                 .toThrow('Valid field is required');
+        });
+    });
+
+    describe('editor names', () => {
+        const name = 'Ada Lovelace';
+
+        const capture_insert = () => {
+            const trx_query = createMockQuery();
+            trx_query.timeout.mockResolvedValue([1]);
+            trx_query.first.mockResolvedValue({ id: 1, uuid: timelineUUID });
+            mockDB.transaction.mockImplementation(async (callback) => callback(jest.fn(() => trx_query)));
+
+            return trx_query;
+        };
+
+        test('a new timeline keeps the name of the person who added it', async () => {
+            const trx_query = capture_insert();
+
+            await timelineTasks.create_timeline_record({
+                uuid: timelineUUID,
+                is_member_of_exhibit: exhibitUUID,
+                created_by: name
+            });
+
+            expect(trx_query.insert).toHaveBeenCalledWith(expect.objectContaining({ created_by: name }));
+        });
+
+        test('a saved timeline keeps the name of the person who saved it', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: timelineUUID, is_deleted: 0 })
+                .mockResolvedValueOnce(1);
+
+            await timelineTasks.update_timeline_record({
+                uuid: timelineUUID,
+                is_member_of_exhibit: exhibitUUID,
+                text: '<p>changed</p>',
+                updated_by: name
+            });
+
+            expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ updated_by: name }));
+        });
+
+        test('a new timeline item keeps the name of the person who added it', async () => {
+            const trx_query = capture_insert();
+
+            await timelineTasks.create_timeline_item_record({
+                uuid: timelineItemUUID,
+                is_member_of_timeline: timelineUUID,
+                is_member_of_exhibit: exhibitUUID,
+                created_by: name
+            });
+
+            expect(trx_query.insert).toHaveBeenCalledWith(expect.objectContaining({ created_by: name }));
+        });
+
+        test('a saved timeline item keeps the name of the person who saved it', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: timelineItemUUID, is_deleted: 0, is_locked: 0, locked_by_user: 0 })
+                .mockResolvedValueOnce(1);
+
+            await timelineTasks.update_timeline_item_record({
+                uuid: timelineItemUUID,
+                is_member_of_timeline: timelineUUID,
+                is_member_of_exhibit: exhibitUUID,
+                text: '<p>changed</p>',
+                updated_by: name
+            });
+
+            expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ updated_by: name }));
         });
     });
 });

@@ -14,6 +14,7 @@ const TEST_EXHIBIT_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const TEST_GRID_UUID = '660e8400-e29b-41d4-a716-446655440001';
 const TEST_GRID_ITEM_UUID = '770e8400-e29b-41d4-a716-446655440002';
 const TEST_MEDIA_UUID = '880e8400-e29b-41d4-a716-446655440003';
+const OTHER_GRID_ITEM_UUID = '990e8400-e29b-41d4-a716-446655440004';
 const TEST_USER_UID = '1'; // numeric tbl_users.id (the lock owner), NOT a UUID
 
 // ==================== MOCK SETUP ====================
@@ -1424,6 +1425,126 @@ describe('Grid Model Integration Tests', () => {
     });
 
     // ==================== REORDER GRIDS ====================
+
+    describe('update_grid_item_record on a published item', () => {
+
+        const INDEXER_MODEL = require('../../indexer/model');
+
+        const stored_item = (is_published) => ({
+            uuid: TEST_GRID_ITEM_UUID,
+            is_member_of_exhibit: TEST_EXHIBIT_UUID,
+            is_member_of_grid: TEST_GRID_UUID,
+            item_type: 'image',
+            title: 'Portrait',
+            media_uuid: TEST_MEDIA_UUID,
+            is_published
+        });
+
+        const listed_item = () => ({
+            ...stored_item(1),
+            media_lib_uuid: TEST_MEDIA_UUID,
+            media_name: 'Listed media'
+        });
+
+        const save = () => GRID_MODEL.update_grid_item_record(
+            TEST_EXHIBIT_UUID,
+            TEST_GRID_UUID,
+            TEST_GRID_ITEM_UUID,
+            { title: 'Portrait', is_published: 'true' }
+        );
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+            mockGridRecordTask.get_grid_record.mockResolvedValue({ uuid: TEST_GRID_UUID, is_published: 1 });
+            mockGridRecordTask.get_grid_item_record.mockResolvedValue(stored_item(1));
+            mockGridRecordTask.get_grid_item_records.mockResolvedValue([
+                { uuid: OTHER_GRID_ITEM_UUID, title: 'Other', media_lib_uuid: null },
+                listed_item()
+            ]);
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('re-publishes the item with the media details from the item list', async () => {
+            const result = await save();
+
+            expect(result.status).toBe(201);
+            expect(INDEXER_MODEL.index_grid_item_record).not.toHaveBeenCalled();
+
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(INDEXER_MODEL.index_grid_item_record).toHaveBeenCalledTimes(1);
+            expect(INDEXER_MODEL.index_grid_item_record).toHaveBeenCalledWith(
+                TEST_GRID_UUID,
+                TEST_GRID_ITEM_UUID,
+                listed_item()
+            );
+        });
+
+        test('does not put the item back when it is unpublished before the re-publish runs', async () => {
+            mockGridRecordTask.get_grid_item_record.mockResolvedValue(stored_item(0));
+
+            const result = await save();
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(result.status).toBe(201);
+            expect(INDEXER_MODEL.index_grid_item_record).not.toHaveBeenCalled();
+            expect(mockGridRecordTask.update_grid_item_record).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('publish_grid_item_record', () => {
+
+        const INDEXER_MODEL = require('../../indexer/model');
+
+        beforeEach(() => {
+            mockGridRecordTask.get_grid_record.mockResolvedValue({ uuid: TEST_GRID_UUID, is_published: 1 });
+        });
+
+        test('indexes the item row from the item list, with its media details', async () => {
+            const listed_item = {
+                uuid: TEST_GRID_ITEM_UUID,
+                title: 'Portrait',
+                media_uuid: TEST_MEDIA_UUID,
+                media_lib_uuid: TEST_MEDIA_UUID,
+                media_name: 'Listed media',
+                is_published: 0
+            };
+
+            mockGridRecordTask.get_grid_item_records.mockResolvedValue([
+                { uuid: OTHER_GRID_ITEM_UUID, title: 'Other', media_lib_uuid: null },
+                listed_item
+            ]);
+
+            const result = await GRID_MODEL.publish_grid_item_record(TEST_EXHIBIT_UUID, TEST_GRID_UUID, TEST_GRID_ITEM_UUID);
+
+            expect(result.status).toBe(true);
+            expect(mockGridRecordTask.get_grid_item_records).toHaveBeenCalledWith(TEST_EXHIBIT_UUID, TEST_GRID_UUID);
+            expect(INDEXER_MODEL.index_grid_item_record).toHaveBeenCalledWith(
+                TEST_GRID_UUID,
+                TEST_GRID_ITEM_UUID,
+                listed_item
+            );
+            expect(mockGridRecordTask.update_grid_item_record).toHaveBeenCalledWith(expect.objectContaining({
+                uuid: TEST_GRID_ITEM_UUID,
+                is_published: 1
+            }));
+        });
+
+        test('reports an item that is not in the item list as not found', async () => {
+            mockGridRecordTask.get_grid_item_records.mockResolvedValue([
+                { uuid: OTHER_GRID_ITEM_UUID, title: 'Other' }
+            ]);
+
+            const result = await GRID_MODEL.publish_grid_item_record(TEST_EXHIBIT_UUID, TEST_GRID_UUID, TEST_GRID_ITEM_UUID);
+
+            expect(result.status).toBe(false);
+            expect(result.message).toBe('Grid item not found');
+            expect(INDEXER_MODEL.index_grid_item_record).not.toHaveBeenCalled();
+        });
+    });
 
     describe('reorder_grids', () => {
 

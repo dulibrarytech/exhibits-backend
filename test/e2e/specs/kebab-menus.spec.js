@@ -12,11 +12,13 @@ const {
     stubGridItemsApi,
     stubGridRecordApi,
     stubTimelineItemsApi,
+    stubTimelineRecordApi,
     exhibitFixture,
     gridItemFixture,
     gridRecordFixture,
     mediaRecordFixture,
     timelineItemRecordFixture,
+    timelineRecordFixture,
 } = require('../fixtures/api-stubs');
 
 const APP_PATH = process.env.APP_PATH || '/exhibits-dashboard';
@@ -207,6 +209,10 @@ test.describe('Kebab action menus (#208)', () => {
             await seedAuth(page);
             await stubDashboardDeps(page, {
                 exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID, title: 'Timeline host exhibit' }) },
+            });
+            await stubTimelineRecordApi(page, {
+                exhibitId: EXHIBIT_UUID,
+                record: timelineRecordFixture({ uuid: TIMELINE_UUID }),
             });
             await stubTimelineItemsApi(page, {
                 exhibitId: EXHIBIT_UUID,

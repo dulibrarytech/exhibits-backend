@@ -94,6 +94,13 @@ function install_jquery() {
 }
 
 const settle = () => new Promise((resolve_tick) => setTimeout(resolve_tick, 0));
+const deferred = () => {
+    let resolve_reply;
+    const promise = new Promise((resolve_promise) => {
+        resolve_reply = resolve_promise;
+    });
+    return { promise, resolve: (value) => resolve_reply(value) };
+};
 const text_of = (selector) => document.querySelector(selector).textContent;
 const is_open = () => document.querySelector('#timeline-item-modal').classList.contains('show');
 
@@ -278,6 +285,78 @@ describe('itemModalModule for a timeline', () => {
         document.querySelector('#timeline-item-cancel-btn').click();
 
         expect(confirm).toHaveBeenCalledWith('Discard the changes to this timeline item?');
+        expect(is_open()).toBe(true);
+    });
+
+    it('clears the form before it fills it again for Edit', async () => {
+        await modal.open_details('item-1', 'text');
+        const resets = form.reset.mock.calls.length;
+
+        document.querySelector('#timeline-item-edit-btn').click();
+        await settle();
+
+        expect(form.fill).toHaveBeenCalledTimes(2);
+        expect(form.reset).toHaveBeenCalledTimes(resets + 1);
+        expect(form.reset.mock.invocationCallOrder.at(-1)).toBeLessThan(form.fill.mock.invocationCallOrder.at(-1));
+    });
+
+    it('ignores an Edit reply that comes after Cancel, and releases the lock it took', async () => {
+        await modal.open_details('item-1', 'text');
+        const reply = deferred();
+        globalThis.httpModule.request = vi.fn(() => reply.promise);
+
+        document.querySelector('#timeline-item-edit-btn').click();
+        await settle();
+        document.querySelector('#timeline-item-cancel-btn').click();
+        const fills = form.fill.mock.calls.length;
+
+        reply.resolve({ status: 200, data: { data: { ...RECORD } } });
+        await settle();
+
+        expect(is_open()).toBe(false);
+        expect(form.fill).toHaveBeenCalledTimes(fills);
+        expect(text_of('#timeline-item-modal-message')).toBe('');
+        expect(globalThis.lockModule.release_item).toHaveBeenCalledTimes(1);
+        expect(globalThis.lockModule.release_item).toHaveBeenCalledWith('timeline', IDS);
+    });
+
+    it('opens Add empty when an earlier Edit reply comes late, and releases the lock that reply took', async () => {
+        const reply = deferred();
+        globalThis.httpModule.request = vi.fn(() => reply.promise);
+
+        const opening = modal.open_edit('item-1', 'text');
+        await settle();
+        const resets = form.reset.mock.calls.length;
+        modal.open_add();
+
+        reply.resolve({ status: 200, data: { data: { ...RECORD } } });
+
+        expect(await opening).toBe(false);
+        expect(form.reset).toHaveBeenCalledTimes(resets + 1);
+        expect(form.fill).not.toHaveBeenCalled();
+        expect(text_of('#timeline-item-modal-label')).toBe('Add timeline item');
+        expect(globalThis.lockModule.release_item).toHaveBeenCalledWith('timeline', IDS);
+        expect(is_open()).toBe(true);
+    });
+
+    it('shows only the later of two quick Edit clicks, and releases the lock the earlier one took', async () => {
+        const first = deferred();
+        globalThis.httpModule.request = vi.fn()
+            .mockImplementationOnce(() => first.promise)
+            .mockImplementation(async () => ({ status: 200, data: { data: { ...RECORD, uuid: 'item-2', title: 'Second' } } }));
+
+        const opening_first = modal.open_edit('item-1', 'text');
+        await settle();
+
+        expect(await modal.open_edit('item-2', 'text')).toBe(true);
+
+        first.resolve({ status: 200, data: { data: { ...RECORD } } });
+
+        expect(await opening_first).toBe(false);
+        expect(form.fill).toHaveBeenCalledTimes(1);
+        expect(form.fill).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'item-2' }), 'text');
+        expect(globalThis.lockModule.release_item).toHaveBeenCalledTimes(1);
+        expect(globalThis.lockModule.release_item).toHaveBeenCalledWith('timeline', IDS);
         expect(is_open()).toBe(true);
     });
 });

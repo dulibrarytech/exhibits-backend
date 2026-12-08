@@ -251,6 +251,17 @@ const itemsGridModule = (function () {
 
     obj.display_grid_items = async function () {
 
+        try {
+            return await draw_grid_items();
+        } catch (error) {
+            console.error('Error displaying grid items:', error);
+            display_error_message(document.querySelector('#message'), 'Unable to retrieve grid items');
+            return false;
+        }
+    };
+
+    async function draw_grid_items() {
+
         const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
         const grid_id = helperModule.get_parameter_by_name('grid_id');
 
@@ -302,6 +313,9 @@ const itemsGridModule = (function () {
             item_data += await itemsListDisplayModule.display_grid_items(items[i]);
         }
 
+        const saved_search = grid_item_table === null ? '' : grid_item_table.search();
+        const saved_order = grid_item_table === null ? [[0, 'asc']] : grid_item_table.order();
+
         if (grid_item_table !== null) {
             grid_item_table.destroy();
             grid_item_table = null;
@@ -321,6 +335,8 @@ const itemsGridModule = (function () {
         // Initialize DataTable.
         grid_item_table = new DataTable('#grid-items', {
             paging: false,
+            order: saved_order,
+            search: { search: saved_search },
             rowReorder: {
                 excludedChildren: 'a, .reorder-btn, .reorder-btn *'
             },
@@ -396,7 +412,7 @@ const itemsGridModule = (function () {
         }
 
         return true;
-    };
+    }
 
     async function publish_grid_item(uuid) {
 

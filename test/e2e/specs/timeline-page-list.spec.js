@@ -145,6 +145,22 @@ test.describe('Timeline page — item list (items.timeline.module)', () => {
         });
     });
 
+    test.describe('a list that cannot load', () => {
+
+        test('shows an error instead of hanging, and still loads the timeline form', async ({ page }) => {
+            await page.route(new RegExp(`${APP_PATH}/api/v1/exhibits/${EXHIBIT_UUID}(?:\\?.*)?$`), (route) => (
+                route.request().method() === 'GET'
+                    ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null }) })
+                    : route.fallback()
+            ));
+
+            await open_timeline_page(page);
+
+            await expect(page.locator('#message .alert-danger')).toContainText('Unable to retrieve timeline items');
+            await expect(page.locator('#message')).not.toContainText('Loading timeline items');
+        });
+    });
+
     test.describe('order', () => {
 
         test('lists items by date, with undated items where the public site puts them', async ({ page }) => {
@@ -207,6 +223,28 @@ test.describe('Timeline page — item list (items.timeline.module)', () => {
             await expect(row(page, ITEM).locator('[data-action="edit-item"]')).toHaveCount(0);
             await expect(row(page, ITEM).locator('[data-action="delete-item"]')).toHaveCount(0);
             await expect(list_message(page)).toBeEmpty();
+        });
+
+        test('keeps the search text and the sort after a publish', async ({ page }) => {
+            const items = await open_timeline_page(page, {
+                items: [
+                    event(ITEM, 'Gold found', '1858-07-01'),
+                    event(PUBLISHED_ITEM, 'City founded', '1861-02-28', { is_published: 1 }),
+                    event('e-1870', 'Railroad arrives', '1870-06-22'),
+                ],
+            });
+            await answer_status(page, 'publish', 200, {});
+
+            await page.fill('.dt-search input', 'found');
+            await page.locator('table#timeline-items thead th', { hasText: 'Timeline Item' }).click();
+            await expect(rows(page).locator('.item-title')).toHaveText(['City founded', 'Gold found']);
+
+            items[0].is_published = 1;
+            await row(page, ITEM).locator('.publish-item').click();
+
+            await expect(row(page, ITEM).locator('.suppress-item')).toContainText('Published');
+            await expect(page.locator('.dt-search input')).toHaveValue('found');
+            await expect(rows(page).locator('.item-title')).toHaveText(['City founded', 'Gold found']);
         });
 
         test('shows why a publish was refused, and keeps the message', async ({ page }) => {

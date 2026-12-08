@@ -23,6 +23,7 @@ const {
     stubGridRecordApi,
     stubGridItemRecordApi,
     stubTimelineRecordApi,
+    stubTimelineItemsApi,
     stubMediaApi,
     exhibitFixture,
     standardItemRecordFixture,
@@ -327,6 +328,7 @@ test.describe('RTE theme — the selected item style preset is mirrored on the e
             exhibitId: EXHIBIT_UUID,
             record: timelineRecordFixture({ uuid: TIMELINE_UUID, styles: 'item2' }),
         });
+        await stubTimelineItemsApi(page, { exhibitId: EXHIBIT_UUID, timelineId: TIMELINE_UUID, items: [] });
         await page.goto(`${APP_PATH}/items/vertical-timeline/edit?exhibit_id=${EXHIBIT_UUID}&item_id=${TIMELINE_UUID}`);
         await expect(page.locator('#item-style-item2')).toBeChecked();
 

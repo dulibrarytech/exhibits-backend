@@ -9,7 +9,10 @@ const {
     apiCreateTimelineItem,
     apiDeleteExhibit,
     apiSuppressExhibit,
-    apiGet
+    apiGet,
+    apiPost,
+    apiCreateMediaRecord,
+    apiDeleteMediaRecord
 } = require('./fixtures/live-api');
 
 const API = `${APP_PATH}/api/v1`;
@@ -20,6 +23,7 @@ test.describe('Published timeline edits (live)', () => {
     let timeline_uuid = null;
     let other_timeline_uuid = null;
     let item_uuid = null;
+    let media_uuid = null;
     let stamp = null;
 
     const headers = () => role_headers('administrator');
@@ -73,7 +77,9 @@ test.describe('Published timeline edits (live)', () => {
     test.afterEach(async ({ request }) => {
         await apiSuppressExhibit(request, exhibit_uuid);
         await apiDeleteExhibit(request, exhibit_uuid);
+        await apiDeleteMediaRecord(request, media_uuid);
         exhibit_uuid = null;
+        media_uuid = null;
     });
 
     test('saved settings and item edits reach the search index of that timeline only', async ({ request }) => {
@@ -119,6 +125,62 @@ test.describe('Published timeline edits (live)', () => {
             expect(await indexed_item(request, late_item_uuid)).toBeNull();
             expect((await indexed_timeline(request)).text).toContain(`timeline-changed-${stamp}`);
             expect(await indexed_timeline(request, other_timeline_uuid)).toEqual(other_as_published);
+        });
+    });
+
+    test('a media item keeps its picture details when it is published and then edited', async ({ request }) => {
+        const media_name = `pw2-timeline-media-${stamp}`;
+        media_uuid = await apiCreateMediaRecord(request, media_name);
+
+        const created = await apiPost(request, `/exhibits/${exhibit_uuid}/timelines/${timeline_uuid}/items`, {
+            is_member_of_timeline: timeline_uuid,
+            is_member_of_exhibit: exhibit_uuid,
+            item_type: 'image',
+            mime_type: 'image/png',
+            title: `media-item-${stamp}`,
+            text: `<p>media-item-original-${stamp}</p>`,
+            date: '2026-04-16',
+            media_uuid,
+            layout: 'media_top',
+            media_width: 50,
+            styles: {},
+            created_by: 'pw-e2e-admin'
+        });
+
+        expect(created.status).toBe(201);
+
+        const media_item_uuid = created.json.data;
+        const media_entry = async () => {
+            const entry = await indexed_item(request, media_item_uuid);
+
+            return {
+                media_name: entry?.media_name ?? null,
+                image_url: entry?.media_iiif?.image_url ?? null
+            };
+        };
+
+        await test.step('row Publish', async () => {
+            const published = await request.post(
+                `${API}/exhibits/${exhibit_uuid}/timelines/publish/${timeline_uuid}/item/${media_item_uuid}`,
+                { headers: headers() }
+            );
+
+            expect(published.status()).toBe(200);
+            await expect.poll(async () => (await media_entry()).media_name, { timeout: 15_000 }).toBe(media_name);
+            expect((await media_entry()).image_url).toContain(media_uuid);
+        });
+
+        await test.step('edit', async () => {
+            const edited = await put(request, `/items/${media_item_uuid}`, {
+                text: `<p>media-item-changed-${stamp}</p>`,
+                styles: {}
+            });
+
+            expect(edited.status()).toBe(201);
+            await expect.poll(async () => JSON.stringify(await indexed_item(request, media_item_uuid)), { timeout: 15_000 })
+                .toContain(`media-item-changed-${stamp}`);
+            expect((await media_entry()).media_name).toBe(media_name);
+            expect((await media_entry()).image_url).toContain(media_uuid);
         });
     });
 });

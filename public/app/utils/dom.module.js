@@ -372,6 +372,8 @@ const domModule = (function () {
             return false;
         }
 
+        message_serials.set(el, (message_serials.get(el) || 0) + 1);
+
         const icon_map = {
             danger:  'fa-exclamation-circle',
             warning: 'fa-exclamation-triangle',
@@ -426,9 +428,8 @@ const domModule = (function () {
             return;
         }
 
-        const serial = (message_serials.get(el) || 0) + 1;
+        const serial = message_serials.get(el);
 
-        message_serials.set(el, serial);
         reveal(el);
 
         if (dismiss_after > 0) {

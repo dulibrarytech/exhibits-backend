@@ -1002,6 +1002,12 @@ const handle_grid_item_republish = async (is_member_of_exhibit, is_member_of_gri
         // Coalesced per grid item: a burst of edits collapses to one near-real-time
         // re-index (was a flat 5s delay + one independent timer per edit).
         REINDEX_COALESCER.schedule_reindex(`grid_item:${item_id}`, async () => {
+            const current_record = await grid_record_task.get_grid_item_record(is_member_of_exhibit, is_member_of_grid, item_id);
+
+            if (!current_record || current_record.is_published !== CONSTANTS.PUBLICATION_STATUS.PUBLISHED) {
+                return;
+            }
+
             const publish_result = await publish_grid_item_record(is_member_of_exhibit, is_member_of_grid, item_id);
 
             if (publish_result && publish_result.status === true) {
@@ -1420,11 +1426,8 @@ const publish_grid_item_record = async (exhibit_id, grid_id, grid_item_id) => {
         }
 
         // Get grid item record
-        const grid_item_record = await grid_record_task.get_grid_item_record(
-            exhibit_id,
-            grid_id,
-            grid_item_id
-        );
+        const grid_item_records = await grid_record_task.get_grid_item_records(exhibit_id, grid_id);
+        const grid_item_record = (grid_item_records || []).find((item) => item.uuid === grid_item_id);
 
         if (!grid_item_record) {
             LOGGER.module().error('ERROR: [/exhibits/grid_model (publish_grid_item_record)] Grid item not found');

@@ -133,7 +133,7 @@ const itemModalModule = (function () {
         }
     };
 
-    let obj = {};
+    const obj = {};
     let container = null;
     let config = null;
     let ids = { exhibit_id: null, container_id: null };
@@ -142,6 +142,7 @@ const itemModalModule = (function () {
     let opener = null;
     let last_picker_button = null;
     let saved_snapshot = '';
+    let load_serial = 0;
     let state = new_state();
 
     function new_state() {
@@ -447,8 +448,22 @@ const itemModalModule = (function () {
         saved_snapshot = read_snapshot();
     }
 
+    function start_load() {
+        load_serial += 1;
+        reset();
+        return load_serial;
+    }
+
+    function release_stale_lock(item_id, record) {
+
+        if (record !== null && is_locked_by_other_user(record) === false && (record.is_locked === 1 || record.is_locked === true)) {
+            lockModule.release_item(container, { ...item_ids(), item_id });
+        }
+    }
+
     async function show_record(record, kind, mode) {
 
+        config.reset();
         set_mode(mode);
         activate_tab(kind);
         lock_tabs(kind);
@@ -469,9 +484,14 @@ const itemModalModule = (function () {
         set_buttons({ unlock: role === 'Administrator' });
     }
 
-    async function load_for_edit(item_id, kind) {
+    async function load_for_edit(item_id, kind, serial) {
 
         const record = await fetch_record(item_id, 'edit');
+
+        if (serial !== load_serial) {
+            release_stale_lock(item_id, record);
+            return false;
+        }
 
         if (record === null) {
             return false;
@@ -479,6 +499,11 @@ const itemModalModule = (function () {
 
         state.item_id = item_id;
         await show_record(record, kind, 'edit');
+
+        if (serial !== load_serial) {
+            release_stale_lock(item_id, record);
+            return false;
+        }
 
         if (is_locked_by_other_user(record)) {
             state.is_locked_by_me = false;
@@ -501,30 +526,36 @@ const itemModalModule = (function () {
         return true;
     }
 
-    async function load_for_details(item_id, kind) {
+    async function load_for_details(item_id, kind, serial) {
 
         const record = await fetch_record(item_id, 'details');
 
-        if (record === null) {
+        if (record === null || serial !== load_serial) {
             return false;
         }
 
         state.item_id = item_id;
         await show_record(record, kind, 'details');
+
+        if (serial !== load_serial) {
+            return false;
+        }
+
         set_read_only(true);
         set_buttons({ edit: true, published_note: is_published(record) });
 
         return true;
     }
 
-    function show_load_failure() {
-        if (typeof on_load_failed === 'function') {
+    function show_load_failure(serial) {
+        if (serial === load_serial && typeof on_load_failed === 'function') {
             on_load_failed();
         }
     }
 
     obj.open_add = function (trigger) {
 
+        start_load();
         opener = trigger || document.activeElement;
         set_mode('add');
         activate_tab('media');
@@ -536,10 +567,11 @@ const itemModalModule = (function () {
 
     obj.open_details = async function (item_id, item_type, trigger) {
 
+        const serial = start_load();
         opener = trigger || document.activeElement;
 
-        if (await load_for_details(item_id, kind_of(item_type)) === false) {
-            show_load_failure();
+        if (await load_for_details(item_id, kind_of(item_type), serial) === false) {
+            show_load_failure(serial);
             return false;
         }
 
@@ -550,15 +582,20 @@ const itemModalModule = (function () {
 
     obj.open_edit = async function (item_id, item_type, trigger) {
 
+        const serial = start_load();
         opener = trigger || document.activeElement;
 
         const kind = kind_of(item_type);
         const is_allowed = await authModule.has_permissions(['update_item', 'update_any_item'], config.record_type, ids.exhibit_id, item_id);
 
+        if (serial !== load_serial) {
+            return false;
+        }
+
         if (is_allowed === false) {
 
-            if (await load_for_details(item_id, kind) === false) {
-                show_load_failure();
+            if (await load_for_details(item_id, kind, serial) === false) {
+                show_load_failure(serial);
                 return false;
             }
 
@@ -569,8 +606,8 @@ const itemModalModule = (function () {
             return true;
         }
 
-        if (await load_for_edit(item_id, kind) === false) {
-            show_load_failure();
+        if (await load_for_edit(item_id, kind, serial) === false) {
+            show_load_failure(serial);
             return false;
         }
 
@@ -581,17 +618,24 @@ const itemModalModule = (function () {
 
     async function switch_to_edit() {
 
+        const serial = load_serial;
         const item_id = state.item_id;
         const kind = state.kind;
         const is_allowed = await authModule.has_permissions(['update_item', 'update_any_item'], config.record_type, ids.exhibit_id, item_id);
+
+        if (serial !== load_serial) {
+            return false;
+        }
 
         if (is_allowed === false) {
             set_message('danger', 'You do not have permission to edit this record.');
             return false;
         }
 
-        if (await load_for_edit(item_id, kind) === false) {
-            set_message('danger', `Unable to load the ${config.noun}. Please try again.`);
+        if (await load_for_edit(item_id, kind, serial) === false) {
+            if (serial === load_serial) {
+                set_message('danger', `Unable to load the ${config.noun}. Please try again.`);
+            }
             return false;
         }
 
@@ -602,7 +646,12 @@ const itemModalModule = (function () {
 
     async function unlock() {
 
+        const serial = load_serial;
         const is_released = await lockModule.release_item(container, item_ids(), { force: true });
+
+        if (serial !== load_serial) {
+            return false;
+        }
 
         if (is_released === false) {
             set_message('danger', 'Failed to unlock record. Please try again.');
@@ -754,6 +803,8 @@ const itemModalModule = (function () {
     }
 
     function on_hidden() {
+
+        load_serial += 1;
 
         if (state.is_locked_by_me === true && state.item_id !== null) {
             lockModule.release_item(container, item_ids());

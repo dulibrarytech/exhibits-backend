@@ -55,7 +55,7 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
         // `internal_name` is dashboard-only: stored and listed, never indexed.
         const ALLOWED_FIELDS = [
             'uuid', 'is_member_of_exhibit', 'type', 'text', 'internal_name', 'styles', 'order',
-            'is_deleted', 'is_published', 'owner', 'margins', 'text_alignment'
+            'is_deleted', 'is_published', 'owner', 'margins', 'text_alignment', 'created_by'
         ];
 
         try {
@@ -233,7 +233,7 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
         // `internal_name` is dashboard-only: stored and listed, never indexed.
         const UPDATABLE_FIELDS = [
             'type', 'text', 'internal_name', 'styles', 'order', 'is_published',
-            'owner', 'margins', 'text_alignment'
+            'owner', 'margins', 'text_alignment', 'updated_by'
         ];
 
         try {
@@ -427,7 +427,7 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
             'is_alt_text_decorative', 'pdf_open_to_page', 'item_subjects', 'styles',
             'order', 'date', 'is_repo_item', 'is_kaltura_item', 'is_embedded',
             'is_published', 'is_locked', 'locked_by_user', 'locked_at',
-            'is_deleted', 'owner'
+            'is_deleted', 'owner', 'created_by'
         ];
 
         try {
@@ -679,11 +679,8 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
                 }
             } else {
                 const locked_by_number = Number(timeline_item.locked_by_user);
-                if (locked_by_number !== uid_number) {
-                    throw new Error(`Timeline item is locked by another user (ID: ${timeline_item.locked_by_user})`);
-                }
-
-                this._log_success('Timeline item record already locked by this user', {
+                const status = locked_by_number === uid_number ? 'by this user' : 'by another user';
+                this._log_success(`Timeline item record already locked ${status}`, {
                     item_id: validated['timeline item UUID'],
                     locked_by: timeline_item.locked_by_user
                 });
@@ -803,7 +800,7 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
             'description', 'type', 'layout', 'media_width', 'media_padding', 'alt_text',
             'is_alt_text_decorative', 'pdf_open_to_page', 'item_subjects', 'styles',
             'order', 'date', 'is_repo_item', 'is_kaltura_item', 'is_embedded',
-            'is_published', 'is_locked', 'locked_by_user', 'locked_at', 'owner'
+            'is_published', 'is_locked', 'locked_by_user', 'locked_at', 'owner', 'updated_by'
         ];
 
         try {

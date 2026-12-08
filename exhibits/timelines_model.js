@@ -96,6 +96,12 @@ const handle_timeline_item_republish = async (is_member_of_exhibit, is_member_of
         }
 
         REINDEX_COALESCER.schedule_reindex(`timeline_item:${item_id}`, async () => {
+            const current_record = await timeline_record_task.get_timeline_item_record(is_member_of_exhibit, is_member_of_timeline, item_id);
+
+            if (!current_record || current_record.is_published !== CONSTANTS.PUBLICATION_STATUS.PUBLISHED) {
+                return;
+            }
+
             const publish_result = await exports.publish_timeline_item_record(is_member_of_exhibit, is_member_of_timeline, item_id);
 
             if (publish_result && publish_result.status === true) {
@@ -645,7 +651,6 @@ exports.update_timeline_item_record = async (is_member_of_exhibit, is_member_of_
 
         // Prepare styles and get order
         data.styles = prepare_styles(data.styles);
-        data.order = await helper_task.order_exhibit_items(data.is_member_of_timeline, DB, TABLES);
 
         // Update record
         const result = await timeline_record_task.update_timeline_item_record(data);
@@ -947,11 +952,8 @@ exports.publish_timeline_item_record = async (exhibit_id, timeline_id, timeline_
         }
 
         // Get timeline item record
-        const timeline_item_record = await timeline_record_task.get_timeline_item_record(
-            exhibit_id,
-            timeline_id,
-            timeline_item_id
-        );
+        const timeline_item_records = await timeline_record_task.get_timeline_item_records(exhibit_id, timeline_id);
+        const timeline_item_record = (timeline_item_records || []).find((item) => item.uuid === timeline_item_id);
 
         if (!timeline_item_record) {
             LOGGER.module().error('ERROR: [/exhibits/timelines_model (publish_timeline_item_record)] Timeline item not found');

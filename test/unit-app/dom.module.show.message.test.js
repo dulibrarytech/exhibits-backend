@@ -76,6 +76,16 @@ describe('domModule.show_message', () => {
         expect(text_of('#list-message')).toBe('Second');
     });
 
+    it('does not let an earlier message take away a later one written by set_alert', () => {
+        domModule.show_message('#message', 'success', 'Timeline record updated', 3000);
+        vi.advanceTimersByTime(1000);
+        domModule.set_alert('#message', 'danger', 'Please enter an internal name');
+
+        vi.advanceTimersByTime(5000);
+
+        expect(text_of('#message')).toBe('Please enter an internal name');
+    });
+
     it('still removes a message when a later one is shown somewhere else', () => {
         domModule.show_message('#list-message', 'success', 'About the list', 3000);
         domModule.show_message('#message', 'danger', 'About the page');

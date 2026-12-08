@@ -191,6 +191,17 @@ const itemsTimelineModule = (function () {
      */
     obj.display_timeline_items = async function () {
 
+        try {
+            return await draw_timeline_items();
+        } catch (error) {
+            console.error('Error displaying timeline items:', error);
+            display_error_message(document.querySelector('#message'), 'Unable to retrieve timeline items');
+            return false;
+        }
+    };
+
+    async function draw_timeline_items() {
+
         const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
         const timeline_id = helperModule.get_parameter_by_name('timeline_id');
         const timeline_items_table = document.querySelector('#timeline-items');
@@ -233,6 +244,8 @@ const itemsTimelineModule = (function () {
         }
 
         const rows = await Promise.all(items.map(item => itemsListDisplayModule.display_timeline_items(item)));
+        const saved_search = timeline_item_table === null ? '' : timeline_item_table.search();
+        const saved_order = timeline_item_table === null ? [[1, 'asc']] : timeline_item_table.order();
 
         if (timeline_item_table !== null) {
             timeline_item_table.destroy();
@@ -251,7 +264,8 @@ const itemsTimelineModule = (function () {
 
         timeline_item_table = new DataTable('#timeline-items', {
             paging: false,
-            order: [[1, 'asc']],
+            order: saved_order,
+            search: { search: saved_search },
             columnDefs: [
                 {
                     target: 1,
@@ -292,7 +306,7 @@ const itemsTimelineModule = (function () {
         }
 
         return true;
-    };
+    }
 
     async function on_status_click(event) {
 

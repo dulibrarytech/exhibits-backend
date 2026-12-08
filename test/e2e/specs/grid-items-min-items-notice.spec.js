@@ -109,3 +109,26 @@ test.describe('Grid items — minimum-items advisory', () => {
         await expect(page.locator('#grid-min-items-status .alert-warning')).toHaveCount(0);
     });
 });
+
+test.describe('Grid items — a list that cannot load', () => {
+
+    test('shows an error instead of hanging, and still loads the grid form', async ({ page }) => {
+        await seedAuth(page);
+        await stubDashboardDeps(page, {
+            exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID, title: 'Grid host exhibit' }) },
+        });
+        await stubGridItemsApi(page, { exhibitId: EXHIBIT_UUID, gridId: GRID_UUID, items: grid_items(2) });
+        await stubGridRecordApi(page, { exhibitId: EXHIBIT_UUID, record: gridRecordFixture({ uuid: GRID_UUID, columns: 2 }) });
+        await page.route(new RegExp(`${APP_PATH}/api/v1/exhibits/${EXHIBIT_UUID}(?:\\?.*)?$`), (route) => (
+            route.request().method() === 'GET'
+                ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null }) })
+                : route.fallback()
+        ));
+
+        await page.goto(`${APP_PATH}/items/grid/items?exhibit_id=${EXHIBIT_UUID}&grid_id=${GRID_UUID}`);
+
+        await expect(page.locator('#message .alert-danger')).toContainText('Unable to retrieve grid items');
+        await expect(page.locator('#message')).not.toContainText('Loading grid items');
+        await expect(page.locator('#grid-columns')).toHaveValue('2');
+    });
+});

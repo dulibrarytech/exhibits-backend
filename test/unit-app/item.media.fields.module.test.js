@@ -66,7 +66,6 @@ describe('itemMediaFieldsModule', () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
 
         globalThis.endpointsModule = { get_app_path: () => APP_PATH };
-        globalThis.authModule = { get_user_token: () => 'test-token' };
         globalThis.rteModule = {
             get_html: (id) => document.getElementById(id)?.value?.trim() ?? '',
             set_html: (id, html) => {
@@ -134,7 +133,7 @@ describe('itemMediaFieldsModule', () => {
             expect(text_of('#item-media-filename-display')).toBe('Photo');
             expect(text_of('#thumbnail-filename-display')).toBe('Thumb');
             expect(document.querySelector('#thumbnail-image-display img').getAttribute('src'))
-                .toBe(`${APP_PATH}/api/v1/media/library/repo/thumbnail?uuid=repo-1&token=test-token`);
+                .toBe(`${APP_PATH}/api/v1/media/library/repo/thumbnail?uuid=repo-1`);
         });
 
         it('puts the media id into the thumbnail address safely', () => {
@@ -144,7 +143,7 @@ describe('itemMediaFieldsModule', () => {
             });
 
             expect(media_img().getAttribute('src'))
-                .toBe(`${APP_PATH}/api/v1/media/library/thumbnail/a%20b%2Fc%3Fd?token=test-token`);
+                .toBe(`${APP_PATH}/api/v1/media/library/thumbnail/a%20b%2Fc%3Fd`);
         });
 
         it('matches the media type icon whatever its case', () => {
@@ -182,7 +181,7 @@ describe('itemMediaFieldsModule', () => {
             fields.populate_media_previews({ media_uuid: 'media-2', item_type: 'image', media_thumbnail_path: '/b.jpg' });
             old_img.dispatchEvent(new Event('error'));
 
-            expect(media_img().getAttribute('src')).toContain('/thumbnail/media-2?');
+            expect(media_img().getAttribute('src')).toBe(`${APP_PATH}/api/v1/media/library/thumbnail/media-2`);
         });
 
         it('leaves an emptied form empty when a thumbnail fails after the reset', () => {

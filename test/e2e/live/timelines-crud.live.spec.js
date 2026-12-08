@@ -216,6 +216,47 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
         await expect(row.locator('.fa-lock')).toHaveCount(0);
     });
 
+    test('opens a timeline item someone else has open read-only, and an administrator can unlock it', async ({ page, request }) => {
+
+        const title = `pw2-tlitem-locked-${Date.now()}-${test.info().workerIndex}`;
+        const timeline_uuid = await apiCreateTimeline(request, exhibit_uuid, 'host timeline');
+        const item_uuid = await apiCreateTimelineItem(
+            request, exhibit_uuid, timeline_uuid, title, `${title}-text`
+        );
+        const item_path = `/exhibits/${exhibit_uuid}/timelines/${timeline_uuid}/items/${item_uuid}`;
+        const saved_item = async () => JSON.parse((await apiGet(request, item_path)).body).data;
+
+        expect((await apiGet(request, `${item_path}?type=edit&uid=990001`)).status).toBe(200);
+
+        await page.goto(
+            `${APP_PATH}/items/timeline/items?exhibit_id=${exhibit_uuid}&timeline_id=${timeline_uuid}`
+        );
+        await expect(page.locator('#timeline-text-input .ql-editor'))
+            .toHaveText(/host timeline/, { timeout: 10_000 });
+
+        const row = page.locator(`tr[id^="${item_uuid}_timelineitem_"]`);
+        await row.locator('.item-actions-toggle').click();
+        await row.locator('[data-action="edit-item"]').click();
+
+        await expect(page.locator('#timeline-item-modal'))
+            .toContainText('This record is currently being worked on by another user.', { timeout: 10_000 });
+        await expect(page.locator('#item-title-input .ql-editor')).toHaveText(new RegExp(title));
+        await expect(page.locator('#timeline-item-save-btn')).toBeHidden();
+        expect(String((await saved_item()).locked_by_user)).toBe('990001');
+
+        await page.click('#timeline-item-unlock-btn');
+
+        await expect(page.locator('#timeline-item-save-btn')).toBeVisible({ timeout: 10_000 });
+        await expect.poll(async () => {
+            const item = await saved_item();
+            return item.is_locked === 1 && String(item.locked_by_user) !== '990001';
+        }).toBe(true);
+
+        await page.click('#timeline-item-cancel-btn');
+        await expect(page.locator('#timeline-item-modal')).toBeHidden();
+        await expect.poll(async () => (await saved_item()).is_locked).toBe(0);
+    });
+
     test('deletes a timeline item after confirming in the pop-up', async ({ page, request }) => {
 
         const marker = `pw2-tlitem-delete-${Date.now()}-${test.info().workerIndex}`;

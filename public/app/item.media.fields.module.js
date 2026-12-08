@@ -31,7 +31,7 @@ const itemMediaFieldsModule = (function () {
         'sound': 'fa-file-audio-o'
     };
 
-    let obj = {};
+    const obj = {};
     let is_media_wired = false;
     let message_selector = '#message';
     let _caption_autofill_enabled = false;
@@ -60,8 +60,6 @@ const itemMediaFieldsModule = (function () {
 
         if (!media || !media.uuid) return '';
 
-        const token = authModule.get_user_token();
-
         if (media.ingest_method === 'kaltura' && media.kaltura_thumbnail_url) {
             let url = decode_html_entities(media.kaltura_thumbnail_url);
             if (url.startsWith('http://')) {
@@ -71,11 +69,11 @@ const itemMediaFieldsModule = (function () {
         }
 
         if (media.ingest_method === 'repository' && media.repo_uuid) {
-            return `${APP_PATH}/api/v1/media/library/repo/thumbnail?uuid=${encodeURIComponent(media.repo_uuid)}&token=${encodeURIComponent(token)}`;
+            return `${APP_PATH}/api/v1/media/library/repo/thumbnail?uuid=${encodeURIComponent(media.repo_uuid)}`;
         }
 
         if (media.thumbnail_path) {
-            return `${APP_PATH}/api/v1/media/library/thumbnail/${encodeURIComponent(media.uuid)}?token=${encodeURIComponent(token)}`;
+            return `${APP_PATH}/api/v1/media/library/thumbnail/${encodeURIComponent(media.uuid)}`;
         }
 
         return '';

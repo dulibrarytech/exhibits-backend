@@ -76,6 +76,7 @@ test.describe('Timeline page — deleting a timeline item (timeline.page.module)
 
         await expect.poll(() => state.deleteCount).toBe(1);
         expect(state.lastDeletedId).toBe(ITEM_IDS[0]);
+        expect(state.lastDeleteType).toBe('timeline_item');
         await expect(delete_modal(page)).toBeHidden();
         await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(2);
         await expect(page.locator(`tr[id^="${ITEM_IDS[0]}_timelineitem_"]`)).toHaveCount(0);
@@ -101,6 +102,50 @@ test.describe('Timeline page — deleting a timeline item (timeline.page.module)
         await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(2);
         await expect(page.locator('#main')).toBeFocused();
         expect(state.deleteCount).toBe(1);
+    });
+
+    test('a slow delete does not close or change the pop-up opened for another item', async ({ page }) => {
+        const { state, items } = await open_timeline_page(page);
+        let release_delete = null;
+        const delete_held = new Promise((resolve) => {
+            release_delete = resolve;
+        });
+        await page.route((url) => url.pathname.includes(`/timelines/${TIMELINE_UUID}/items/`), async (route) => {
+            if (route.request().method() === 'DELETE') {
+                await delete_held;
+            }
+            return route.fallback();
+        });
+
+        await choose_delete(page, ITEM_IDS[0]);
+        await page.click('#timeline-item-delete-confirm-btn');
+        await page.click('#timeline-item-delete-cancel-btn');
+        await expect(delete_modal(page)).toBeHidden();
+        await page.evaluate(() => {
+            window.delete_modal_shown = new Promise((resolve) => {
+                $('#timeline-item-delete-modal').one('shown.bs.modal', () => resolve());
+            });
+        });
+        await choose_delete(page, ITEM_IDS[2]);
+        await page.evaluate(() => window.delete_modal_shown);
+
+        items.shift();
+        release_delete();
+
+        await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(2);
+        await expect(page.locator('#timeline-items-message .alert-success')).toContainText('Timeline item deleted');
+        await expect(delete_modal(page)).toHaveClass(/\bshow\b/);
+        await expect(page.locator('#timeline-item-delete-name')).toHaveText('Event 3');
+        await expect(delete_message(page)).toBeEmpty();
+        expect(state.lastDeletedId).toBe(ITEM_IDS[0]);
+
+        items.pop();
+        await page.click('#timeline-item-delete-confirm-btn');
+
+        await expect.poll(() => state.lastDeletedId).toBe(ITEM_IDS[2]);
+        await expect(delete_modal(page)).toBeHidden();
+        await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(1);
+        expect(state.deleteCount).toBe(2);
     });
 
     test('Cancel keeps the item and returns focus to its menu', async ({ page }) => {

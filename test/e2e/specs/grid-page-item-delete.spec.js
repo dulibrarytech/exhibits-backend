@@ -105,6 +105,67 @@ test.describe('Grid page — deleting a grid item (grid.page.module)', () => {
         expect(state.deleteCount).toBe(1);
     });
 
+    test('a slow delete does not close or change the pop-up opened for another item', async ({ page }) => {
+        const { state, items } = await open_grid_page(page, { columns: 2, count: 4 });
+        let release_delete = null;
+        const delete_held = new Promise((resolve) => {
+            release_delete = resolve;
+        });
+        await page.route((url) => url.pathname.includes(`/grids/${GRID_UUID}/items/`), async (route) => {
+            if (route.request().method() === 'DELETE') {
+                await delete_held;
+            }
+            return route.fallback();
+        });
+
+        await choose_delete(page, ITEM_IDS[0]);
+        await expect(delete_modal(page)).toBeVisible();
+        await page.click('#grid-item-delete-confirm-btn');
+        await page.click('#grid-item-delete-cancel-btn');
+        await expect(delete_modal(page)).toBeHidden();
+        await page.evaluate(() => {
+            window.delete_modal_shown = new Promise((resolve) => {
+                $('#grid-item-delete-modal').one('shown.bs.modal', () => resolve());
+            });
+        });
+        await choose_delete(page, ITEM_IDS[2]);
+        await page.evaluate(() => window.delete_modal_shown);
+
+        items.shift();
+        release_delete();
+
+        await expect(page.locator('table#grid-items tbody tr')).toHaveCount(3);
+        await expect(page.locator('#grid-items-message .alert-success')).toContainText('Grid item deleted');
+        await expect(delete_modal(page)).toHaveClass(/\bshow\b/);
+        await expect(page.locator('#grid-item-delete-name')).toHaveText('Item 3');
+        await expect(page.locator('#grid-item-delete-message')).toBeEmpty();
+        expect(state.lastDeletedId).toBe(ITEM_IDS[0]);
+
+        items.splice(1, 1);
+        await page.click('#grid-item-delete-confirm-btn');
+
+        await expect.poll(() => state.lastDeletedId).toBe(ITEM_IDS[2]);
+        await expect(delete_modal(page)).toBeHidden();
+        await expect(page.locator('table#grid-items tbody tr')).toHaveCount(2);
+        expect(state.deleteCount).toBe(2);
+    });
+
+    test('keeps the search text after a delete', async ({ page }) => {
+        const { items } = await open_grid_page(page, { columns: 2, count: 3 });
+
+        await page.fill('.dt-search input', 'Item 2');
+        await expect(page.locator('table#grid-items tbody tr')).toHaveCount(1);
+
+        await choose_delete(page, ITEM_IDS[1]);
+        await expect(delete_modal(page)).toBeVisible();
+        items.splice(1, 1);
+        await page.click('#grid-item-delete-confirm-btn');
+
+        await expect(page.locator('#grid-items-message .alert-success')).toContainText('Grid item deleted');
+        await expect(page.locator('.dt-search input')).toHaveValue('Item 2');
+        await expect(page.locator('table#grid-items tbody')).toContainText('No matching grid items found');
+    });
+
     test('Cancel keeps the item and returns focus to its menu', async ({ page }) => {
         const { state } = await open_grid_page(page, { columns: 2, count: 3 });
 

@@ -30,7 +30,7 @@ const gridPageModule = (function () {
     const LIST_MESSAGE = '#grid-items-message';
     const SUCCESS_MESSAGE_DELAY = 3000;
 
-    let obj = {};
+    const obj = {};
     let ids = { exhibit_id: null, grid_id: null };
     let can_edit = null;
     let form_snapshot = '';
@@ -93,11 +93,11 @@ const gridPageModule = (function () {
 
         const parts = [];
 
-        if (record.created_by) {
+        if (record.created_by && record.created) {
             parts.push(`Created by ${record.created_by} on ${helperModule.format_date(new Date(record.created))}`);
         }
 
-        if (record.updated_by) {
+        if (record.updated_by && record.updated) {
             parts.push(`Last updated by ${record.updated_by} on ${helperModule.format_date(new Date(record.updated))}`);
         }
 
@@ -345,6 +345,9 @@ const gridPageModule = (function () {
             return false;
         }
 
+        const item_id = pending_delete.item_id;
+        const is_still_pending = () => pending_delete !== null && pending_delete.item_id === item_id;
+
         is_deleting = true;
 
         try {
@@ -352,13 +355,15 @@ const gridPageModule = (function () {
             const endpoint = EXHIBITS_ENDPOINTS.exhibits.grid_item_records.delete.endpoint
                 .replace(':exhibit_id', encodeURIComponent(ids.exhibit_id))
                 .replace(':grid_id', encodeURIComponent(ids.grid_id))
-                .replace(':item_id', encodeURIComponent(pending_delete.item_id));
+                .replace(':item_id', encodeURIComponent(item_id));
 
             const response = await httpModule.request('DELETE', `${endpoint}?type=grid_item`);
 
             if (response && response.status === 204) {
-                pending_delete = null;
-                $(DELETE_MODAL).modal('hide');
+                if (is_still_pending()) {
+                    pending_delete = null;
+                    $(DELETE_MODAL).modal('hide');
+                }
                 await itemsGridModule.display_grid_items();
                 notify(LIST_MESSAGE, 'success', 'Grid item deleted');
                 return true;
@@ -374,13 +379,17 @@ const gridPageModule = (function () {
                 error_text = response.data.message;
             }
 
-            domModule.set_alert(DELETE_MESSAGE, 'danger', error_text);
+            if (is_still_pending()) {
+                domModule.set_alert(DELETE_MESSAGE, 'danger', error_text);
+            }
 
             return false;
 
         } catch (error) {
             console.error('Error deleting grid item:', error.message);
-            domModule.set_alert(DELETE_MESSAGE, 'danger', 'Unable to delete the grid item. Please try again.');
+            if (is_still_pending()) {
+                domModule.set_alert(DELETE_MESSAGE, 'danger', 'Unable to delete the grid item. Please try again.');
+            }
             return false;
 
         } finally {

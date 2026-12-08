@@ -13,6 +13,8 @@
 const TEST_EXHIBIT_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const TEST_TIMELINE_UUID = '660e8400-e29b-41d4-a716-446655440001';
 const TEST_TIMELINE_ITEM_UUID = '770e8400-e29b-41d4-a716-446655440002';
+const TEST_MEDIA_UUID = '880e8400-e29b-41d4-a716-446655440003';
+const OTHER_TIMELINE_ITEM_UUID = '990e8400-e29b-41d4-a716-446655440004';
 const TEST_USER_UID = '1'; // numeric tbl_users.id (the lock owner), NOT a UUID
 
 // ==================== MOCK SETUP ====================
@@ -687,6 +689,18 @@ describe('Timelines Model Integration Tests', () => {
             expect(result.message).toBe('Timeline item record updated');
         });
 
+        test('leaves the item order as it is', async () => {
+            await TIMELINES_MODEL.update_timeline_item_record(
+                TEST_EXHIBIT_UUID,
+                TEST_TIMELINE_UUID,
+                TEST_TIMELINE_ITEM_UUID,
+                { title: 'Updated Timeline Item' }
+            );
+
+            expect(mockTimelineRecordTask.update_timeline_item_record.mock.calls[0][0]).not.toHaveProperty('order');
+            expect(mockHelperInstance.order_exhibit_items).not.toHaveBeenCalled();
+        });
+
         test('should return 400 for invalid exhibit UUID', async () => {
             const result = await TIMELINES_MODEL.update_timeline_item_record(
                 '',
@@ -761,6 +775,13 @@ describe('Timelines Model Integration Tests', () => {
             is_published
         });
 
+        const listed_item = () => ({
+            ...stored_item(1),
+            media_uuid: TEST_MEDIA_UUID,
+            media_lib_uuid: TEST_MEDIA_UUID,
+            media_name: 'Listed media'
+        });
+
         const save = (data) => TIMELINES_MODEL.update_timeline_item_record(
             TEST_EXHIBIT_UUID,
             TEST_TIMELINE_UUID,
@@ -772,6 +793,7 @@ describe('Timelines Model Integration Tests', () => {
             jest.useFakeTimers();
             mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ uuid: TEST_TIMELINE_UUID, is_published: 1 });
             mockTimelineRecordTask.get_timeline_item_record.mockResolvedValue(stored_item(1));
+            mockTimelineRecordTask.get_timeline_item_records.mockResolvedValue([listed_item()]);
         });
 
         afterEach(() => {
@@ -790,9 +812,23 @@ describe('Timelines Model Integration Tests', () => {
             expect(mockIndexerModel.index_timeline_item_record).toHaveBeenCalledWith(
                 TEST_TIMELINE_UUID,
                 TEST_TIMELINE_ITEM_UUID,
-                stored_item(1)
+                listed_item()
             );
             expect(mockIndexerModel.reindex_timeline_record).not.toHaveBeenCalled();
+        });
+
+        test('does not put the item back when it is unpublished before the re-publish runs', async () => {
+            mockTimelineRecordTask.get_timeline_item_record
+                .mockResolvedValueOnce(stored_item(1))
+                .mockResolvedValue(stored_item(0));
+
+            const result = await save();
+            await jest.advanceTimersByTimeAsync(1500);
+
+            expect(result.status).toBe(201);
+            expect(mockTimelineRecordTask.get_timeline_item_record).toHaveBeenCalledTimes(2);
+            expect(mockIndexerModel.index_timeline_item_record).not.toHaveBeenCalled();
+            expect(mockTimelineRecordTask.update_timeline_item_record).toHaveBeenCalledTimes(1);
         });
 
         test('re-publishes once for several saves in quick succession', async () => {
@@ -1039,10 +1075,10 @@ describe('Timelines Model Integration Tests', () => {
 
         test('should publish timeline item record successfully', async () => {
             mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ is_published: 1 });
-            mockTimelineRecordTask.get_timeline_item_record.mockResolvedValue({
+            mockTimelineRecordTask.get_timeline_item_records.mockResolvedValue([{
                 uuid: TEST_TIMELINE_ITEM_UUID,
                 title: 'Test Item'
-            });
+            }]);
 
             const result = await TIMELINES_MODEL.publish_timeline_item_record(
                 TEST_EXHIBIT_UUID,
@@ -1052,6 +1088,41 @@ describe('Timelines Model Integration Tests', () => {
 
             expect(result.status).toBe(true);
             expect(result.message).toBe('Timeline item published');
+        });
+
+        test('indexes the item row from the item list, with its media details', async () => {
+            const listed_item = {
+                uuid: TEST_TIMELINE_ITEM_UUID,
+                title: 'Test Item',
+                media_uuid: TEST_MEDIA_UUID,
+                media_lib_uuid: TEST_MEDIA_UUID,
+                media_name: 'Listed media',
+                is_published: 0
+            };
+
+            mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ is_published: 1 });
+            mockTimelineRecordTask.get_timeline_item_records.mockResolvedValue([
+                { uuid: OTHER_TIMELINE_ITEM_UUID, title: 'Other Item', media_lib_uuid: null },
+                listed_item
+            ]);
+
+            const result = await TIMELINES_MODEL.publish_timeline_item_record(
+                TEST_EXHIBIT_UUID,
+                TEST_TIMELINE_UUID,
+                TEST_TIMELINE_ITEM_UUID
+            );
+
+            expect(result.status).toBe(true);
+            expect(mockTimelineRecordTask.get_timeline_item_records).toHaveBeenCalledWith(TEST_EXHIBIT_UUID, TEST_TIMELINE_UUID);
+            expect(mockIndexerModel.index_timeline_item_record).toHaveBeenCalledWith(
+                TEST_TIMELINE_UUID,
+                TEST_TIMELINE_ITEM_UUID,
+                listed_item
+            );
+            expect(mockTimelineRecordTask.update_timeline_item_record).toHaveBeenCalledWith(expect.objectContaining({
+                uuid: TEST_TIMELINE_ITEM_UUID,
+                is_published: 1
+            }));
         });
 
         test('should return false for invalid exhibit UUID', async () => {
@@ -1080,7 +1151,9 @@ describe('Timelines Model Integration Tests', () => {
 
         test('should return false when timeline item not found', async () => {
             mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ is_published: 1 });
-            mockTimelineRecordTask.get_timeline_item_record.mockResolvedValue(null);
+            mockTimelineRecordTask.get_timeline_item_records.mockResolvedValue([
+                { uuid: OTHER_TIMELINE_ITEM_UUID, title: 'Other Item' }
+            ]);
 
             const result = await TIMELINES_MODEL.publish_timeline_item_record(
                 TEST_EXHIBIT_UUID,
@@ -1094,9 +1167,9 @@ describe('Timelines Model Integration Tests', () => {
 
         test('should return false when indexing fails', async () => {
             mockTimelineRecordTask.get_timeline_record.mockResolvedValue({ is_published: 1 });
-            mockTimelineRecordTask.get_timeline_item_record.mockResolvedValue({
+            mockTimelineRecordTask.get_timeline_item_records.mockResolvedValue([{
                 uuid: TEST_TIMELINE_ITEM_UUID
-            });
+            }]);
             mockIndexerModel.index_timeline_item_record.mockResolvedValue(false);
 
             const result = await TIMELINES_MODEL.publish_timeline_item_record(

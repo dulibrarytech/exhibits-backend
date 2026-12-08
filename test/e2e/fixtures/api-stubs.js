@@ -1410,6 +1410,7 @@ async function stubTimelineItemRecordApi(page, opts = {}) {
         updateCount: 0,
         deleteCount: 0,
         lastDeletedId: null,
+        lastDeleteType: null,
         unlockCount: 0,
         lastUnlockUrl: null,
         getTypes: [],
@@ -1470,6 +1471,7 @@ async function stubTimelineItemRecordApi(page, opts = {}) {
             if (method === 'DELETE' && segments.length === 1) {
                 state.deleteCount += 1;
                 state.lastDeletedId = segments[0];
+                state.lastDeleteType = new URL(req.url()).searchParams.get('type');
                 return route.fulfill({
                     status: deleteStatus,
                     contentType: 'application/json',
