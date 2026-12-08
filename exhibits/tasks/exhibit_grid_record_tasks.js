@@ -37,7 +37,7 @@ const GRID_ITEM_CREATE_FIELDS = [
     'is_alt_text_decorative', 'pdf_open_to_page', 'item_subjects', 'styles', 'content_type',
     'order', 'date', 'is_repo_item', 'is_kaltura_item', 'is_embedded', 'transparent',
     'is_published', 'is_locked', 'locked_by_user', 'locked_at', 'is_deleted',
-    'owner'
+    'owner', 'created_by'
 ];
 
 /**
@@ -1099,7 +1099,7 @@ const Exhibit_grid_record_tasks = class extends Base_tasks {
             'description', 'type', 'layout', 'media_width', 'media_padding', 'alt_text',
             'is_alt_text_decorative', 'pdf_open_to_page', 'item_subjects', 'styles',
             'order', 'date', 'is_repo_item', 'is_kaltura_item', 'is_embedded', 'attribution',
-            'is_published', 'is_locked', 'locked_by_user', 'locked_at', 'owner', 'url'
+            'is_published', 'is_locked', 'locked_by_user', 'locked_at', 'owner', 'url', 'updated_by'
         ];
 
         try {

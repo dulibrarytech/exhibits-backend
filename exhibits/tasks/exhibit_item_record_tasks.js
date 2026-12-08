@@ -577,7 +577,7 @@ const Exhibit_item_record_tasks = class extends Base_tasks {
             'media_width', 'media_padding', 'alt_text', 'is_alt_text_decorative',
             'pdf_open_to_page', 'item_subjects', 'styles', 'order', 'is_repo_item',
             'is_kaltura_item', 'is_embedded', 'is_published', 'is_locked', 'locked_by_user',
-            'locked_at', 'owner', 'margins', 'text_alignment'
+            'locked_at', 'owner', 'margins', 'text_alignment', 'updated_by'
         ];
 
         try {

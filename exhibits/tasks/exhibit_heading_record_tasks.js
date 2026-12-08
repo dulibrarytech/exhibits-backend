@@ -83,7 +83,7 @@ const Exhibit_heading_record_tasks = class extends Base_tasks {
         const ALLOWED_FIELDS = [
             'is_member_of_exhibit', 'uuid', 'type', 'text', 'order', 'styles',
             'is_visible', 'is_anchor', 'is_published', 'is_locked', 'locked_by_user',
-            'locked_at', 'is_indexed', 'is_deleted', 'owner', 'margins', 'text_alignment'
+            'locked_at', 'is_indexed', 'is_deleted', 'owner', 'margins', 'text_alignment', 'created_by'
         ];
 
         try {
@@ -336,7 +336,7 @@ const Exhibit_heading_record_tasks = class extends Base_tasks {
         const UPDATABLE_FIELDS = [
             'type', 'text', 'order', 'styles', 'is_visible', 'is_anchor',
             'is_published', 'is_locked', 'locked_by_user', 'locked_at',
-            'is_indexed', 'owner', 'margins', 'text_alignment'
+            'is_indexed', 'owner', 'margins', 'text_alignment', 'updated_by'
         ];
 
         try {

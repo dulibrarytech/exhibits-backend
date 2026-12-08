@@ -732,4 +732,24 @@ describe('Exhibit_item_record_tasks', () => {
             expect(itemTasks._get_table_for_type('timeline')).toBe('timeline_records');
         });
     });
+
+    describe('editor names', () => {
+        const name = 'Ada Lovelace';
+
+        test('a saved item keeps the name of the person who saved it', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: itemUUID, is_deleted: 0 })
+                .mockResolvedValueOnce(1)
+                .mockResolvedValueOnce({ id: 1, uuid: itemUUID });
+
+            await itemTasks.update_item_record({
+                uuid: itemUUID,
+                is_member_of_exhibit: exhibitUUID,
+                text: '<p>changed</p>',
+                updated_by: name
+            });
+
+            expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ updated_by: name }));
+        });
+    });
 });

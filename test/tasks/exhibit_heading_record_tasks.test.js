@@ -702,4 +702,39 @@ describe('Exhibit_heading_record_tasks', () => {
             expect(updateResult.success).toBe(true);
         });
     });
+
+    describe('editor names', () => {
+        const name = 'Ada Lovelace';
+
+        test('a new heading keeps the name of the person who added it', async () => {
+            const trx_query = createMockQuery();
+            trx_query.timeout.mockResolvedValue([1]);
+            trx_query.first.mockResolvedValue({ id: 1, uuid: headingUUID, text: 'Heading' });
+            mockDB.transaction = jest.fn(async (callback) => callback(jest.fn(() => trx_query)));
+
+            await headingTasks.create_heading_record({
+                uuid: headingUUID,
+                is_member_of_exhibit: exhibitUUID,
+                text: 'Heading',
+                created_by: name
+            });
+
+            expect(trx_query.insert).toHaveBeenCalledWith(expect.objectContaining({ created_by: name }));
+        });
+
+        test('a saved heading keeps the name of the person who saved it', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: headingUUID, is_deleted: 0 })
+                .mockResolvedValueOnce(1);
+
+            await headingTasks.update_heading_record({
+                uuid: headingUUID,
+                is_member_of_exhibit: exhibitUUID,
+                text: 'Changed heading',
+                updated_by: name
+            });
+
+            expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ updated_by: name }));
+        });
+    });
 });

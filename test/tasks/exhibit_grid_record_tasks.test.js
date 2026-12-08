@@ -970,4 +970,60 @@ describe('Exhibit_grid_record_tasks', () => {
             expect(updateResult).toBe(true);
         });
     });
+
+    describe('editor names', () => {
+        const name = 'Ada Lovelace';
+        const gridItemUUID = '770e8400-e29b-41d4-a716-446655440009';
+
+        const capture_insert = () => {
+            const trx_query = createMockQuery();
+            trx_query.timeout.mockResolvedValue([1]);
+            trx_query.first.mockResolvedValue({ id: 1, uuid: gridItemUUID });
+            const trx = jest.fn(() => trx_query);
+            trx.fn = { now: jest.fn(() => 'NOW()') };
+            mockDB.transaction = jest.fn(async (callback) => callback(trx));
+
+            return trx_query;
+        };
+
+        test('a new grid item keeps the name of the person who added it', async () => {
+            const trx_query = capture_insert();
+
+            await gridTasks.create_grid_item_record({
+                uuid: gridItemUUID,
+                is_member_of_grid: gridUUID,
+                is_member_of_exhibit: exhibitUUID,
+                created_by: name
+            });
+
+            expect(trx_query.insert).toHaveBeenCalledWith(expect.objectContaining({ created_by: name }));
+        });
+
+        test('a grid saved with its items keeps the name on each item', async () => {
+            const trx_query = capture_insert();
+
+            await gridTasks.create_grid_with_items(
+                { uuid: gridUUID, is_member_of_exhibit: exhibitUUID, columns: 2, created_by: name },
+                [{ uuid: gridItemUUID, item_type: 'text', created_by: name }]
+            );
+
+            expect(trx_query.insert).toHaveBeenCalledWith([expect.objectContaining({ created_by: name })]);
+        });
+
+        test('a saved grid item keeps the name of the person who saved it', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: gridItemUUID, is_deleted: 0, is_locked: 0, locked_by_user: 0 })
+                .mockResolvedValueOnce(1);
+
+            await gridTasks.update_grid_item_record({
+                uuid: gridItemUUID,
+                is_member_of_grid: gridUUID,
+                is_member_of_exhibit: exhibitUUID,
+                text: '<p>changed</p>',
+                updated_by: name
+            });
+
+            expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ updated_by: name }));
+        });
+    });
 });
