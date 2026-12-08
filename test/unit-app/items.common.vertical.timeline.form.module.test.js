@@ -17,6 +17,7 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/timeline-items/items.common.vertical.timeline.form.module.js',
 );
+const HELPER_PATH = resolve(__dirname, '../../public/app/utils/helper.module.js');
 
 function build_form() {
     document.body.innerHTML = `
@@ -34,8 +35,7 @@ function build_form() {
             <option value="right">Right</option>
         </select>
         <div id="item-style-options" role="radiogroup">
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-none" value="" checked> None</label>
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1"> Item Style 1</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1" checked> Item Style 1</label>
             <label class="item-style-option"><input type="radio" name="styles" id="item-style-item2" value="item2"> Item Style 2</label>
         </div>
     `;
@@ -54,6 +54,8 @@ function select_style(value) {
 describe('itemsCommonVerticalTimelineFormModule', () => {
 
     beforeAll(() => {
+        const helper_src = readFileSync(HELPER_PATH, 'utf8');
+        (0, eval)(helper_src.replace(/^const\s+helperModule\s*=/m, 'globalThis.helperModule ='));
         const src = readFileSync(MODULE_PATH, 'utf8');
         const patched = src.replace(
             /^const\s+itemsCommonVerticalTimelineFormModule\s*=/m,
@@ -65,7 +67,7 @@ describe('itemsCommonVerticalTimelineFormModule', () => {
 
     beforeEach(() => {
         globalThis.rteModule = {
-            get_html: (id) => document.getElementById(id)?.value?.trim() ?? '',
+            get_html: (id) => document.getElementById(id)?.value ?? '',
             set_html: (id, html) => {
                 const el = document.getElementById(id);
                 if (el) el.value = html;
@@ -84,22 +86,6 @@ describe('itemsCommonVerticalTimelineFormModule', () => {
             set_alert: vi.fn(),
             set_field_error: vi.fn(),
             clear_field_error: vi.fn(),
-        };
-        globalThis.helperModule = {
-            get_checked_radio_button: (radios) => {
-                if (!radios || !radios.length) return null;
-                const checked = Array.from(radios).find((b) => b && b.checked);
-                if (!checked) return null;
-                const v = String(checked.value);
-                return v === '' || v === 'undefined' ? null : v;
-            },
-            check_item_style_option: (value) => {
-                const radios = document.getElementsByName('styles');
-                if (!radios || !radios.length) return;
-                const target = value || '';
-                for (const r of radios) { if (r.value === target) { r.checked = true; return; } }
-                for (const r of radios) { if (r.value === '') { r.checked = true; return; } }
-            },
         };
         build_form();
     });
@@ -175,8 +161,8 @@ describe('itemsCommonVerticalTimelineFormModule', () => {
             expect(result.text).toBe('');
         });
 
-        it('sets styles to null when no preset is selected (empty option)', () => {
-            select_style('');
+        it('sets styles to null when the exhibit has no style presets', () => {
+            document.getElementById('item-style-options').innerHTML = '';
 
             const result = globalThis.itemsCommonVerticalTimelineFormModule
                 .get_common_timeline_form_fields();
@@ -206,18 +192,25 @@ describe('itemsCommonVerticalTimelineFormModule', () => {
             expect(document.querySelector('#item-style-item2').checked).toBe(true);
         });
 
-        it('falls back to "None" when the saved key has no matching option', () => {
+        it('falls back to the first preset when the saved key has no matching option', () => {
+            select_style('item2');
+
             globalThis.itemsCommonVerticalTimelineFormModule.set_item_style('item999');
 
-            expect(document.querySelector('#item-style-none').checked).toBe(true);
+            expect(document.querySelector('#item-style-item1').checked).toBe(true);
         });
 
-        it('selects "None" when styles_value is falsy', () => {
-            expect(() => {
-                globalThis.itemsCommonVerticalTimelineFormModule.set_item_style(null);
-                globalThis.itemsCommonVerticalTimelineFormModule.set_item_style('');
-            }).not.toThrow();
-            expect(document.querySelector('#item-style-none').checked).toBe(true);
+        it('selects the first preset when styles_value is falsy', () => {
+            for (const falsy of [null, '']) {
+                select_style('item2');
+
+                globalThis.itemsCommonVerticalTimelineFormModule.set_item_style(falsy);
+
+                expect(
+                    document.querySelector('#item-style-item1').checked,
+                    `expected ${JSON.stringify(falsy)} to select the first preset`,
+                ).toBe(true);
+            }
         });
     });
 

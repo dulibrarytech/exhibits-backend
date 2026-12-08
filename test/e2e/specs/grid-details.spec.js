@@ -70,6 +70,7 @@ test.describe('Grid page — published grid (grid.page.module)', () => {
         await expect(page.locator('#edit-grid-btn')).toBeVisible();
         await expect(page.locator('#save-item-btn')).toBeHidden();
         await expect(page.locator('#cancel-grid-btn')).toBeHidden();
+        await expect(page.locator('#grid-published-note')).toBeVisible();
         await expect(page.locator('#grid-published-note')).toContainText(
             'Changes made to published exhibit grids are immediately visible to the public'
         );
@@ -136,6 +137,7 @@ test.describe('Grid page — published grid (grid.page.module)', () => {
         await page.goto(GRID_PAGE_URL);
 
         await expect(page.locator('#grid-text-input .ql-editor')).toHaveText('Not mine');
+        await expect(page.locator('#grid-no-permission-note')).toBeVisible();
         await expect(page.locator('#grid-no-permission-note')).toContainText(
             'You do not have permission to update this grid.'
         );
@@ -156,6 +158,7 @@ test.describe('Grid page — published grid (grid.page.module)', () => {
         await page.goto(GRID_PAGE_URL);
 
         await expect(page.locator('#grid-text-input .ql-editor')).toHaveText('Not mine either');
+        await expect(page.locator('#grid-no-permission-note')).toBeVisible();
         await expect(page.locator('#grid-no-permission-note')).toContainText(
             'You do not have permission to update this grid.'
         );

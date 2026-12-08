@@ -386,6 +386,7 @@ describe('Exhibit_grid_record_tasks', () => {
             );
 
             expect(result.updated_by).toBe('user456');
+            expect(updateQuery.update).toHaveBeenCalledWith({ is_published: 1, updated: 'NOW()', updated_by: 'user456' });
         });
     });
 
@@ -758,6 +759,9 @@ describe('Exhibit_grid_record_tasks', () => {
                 const result = await gridTasks.set_to_publish(exhibitUUID);
                 expect(result.success).toBe(true);
                 expect(result.affected_rows).toBe(2);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.grid_records);
+                expect(updateQuery.where).toHaveBeenCalledWith({ is_member_of_exhibit: exhibitUUID, is_deleted: 0 });
+                expect(updateQuery.update).toHaveBeenCalledWith({ is_published: 1, updated: 'NOW()' });
             });
 
             test('should throw error for invalid UUID', async () => {
@@ -793,6 +797,9 @@ describe('Exhibit_grid_record_tasks', () => {
 
                 const result = await gridTasks.set_grid_to_publish(gridUUID);
                 expect(result.success).toBe(true);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.grid_records);
+                expect(updateQuery.where).toHaveBeenCalledWith({ uuid: gridUUID, is_deleted: 0 });
+                expect(updateQuery.update).toHaveBeenCalledWith({ is_published: 1, updated: 'NOW()' });
             });
 
             test('should throw error when record not found', async () => {
@@ -830,6 +837,9 @@ describe('Exhibit_grid_record_tasks', () => {
 
                 const result = await gridTasks.set_to_suppress(exhibitUUID);
                 expect(result.success).toBe(true);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.grid_records);
+                expect(updateQuery.where).toHaveBeenCalledWith({ is_member_of_exhibit: exhibitUUID, is_deleted: 0 });
+                expect(updateQuery.update).toHaveBeenCalledWith({ is_published: 0, updated: 'NOW()' });
             });
 
             test('should throw error for invalid UUID', async () => {
@@ -862,6 +872,9 @@ describe('Exhibit_grid_record_tasks', () => {
 
                 const result = await gridTasks.set_grid_to_suppress(gridUUID);
                 expect(result.success).toBe(true);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.grid_records);
+                expect(updateQuery.where).toHaveBeenCalledWith({ uuid: gridUUID, is_deleted: 0 });
+                expect(updateQuery.update).toHaveBeenCalledWith({ is_published: 0, updated: 'NOW()' });
             });
 
             test('should throw error when record not found', async () => {

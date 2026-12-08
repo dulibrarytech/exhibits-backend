@@ -414,6 +414,7 @@ test.describe('Timeline page — item pop-up (item.modal.module)', () => {
             await expect(page.locator('#timeline-item-edit-btn')).toBeVisible();
             await expect(page.locator('#timeline-item-save-btn')).toBeHidden();
             await expect(page.locator('#timeline-item-cancel-btn')).toContainText('Cancel');
+            await expect(page.locator('#timeline-item-modal-published-note')).toBeVisible();
             await expect(page.locator('#timeline-item-modal-published-note')).toContainText(
                 'Changes made to published exhibit timeline items are immediately visible to the public'
             );

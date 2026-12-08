@@ -18,6 +18,7 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/standard-items/items.common.standard.item.form.module.js',
 );
+const HELPER_PATH = resolve(__dirname, '../../public/app/utils/helper.module.js');
 
 function navigate(pathname) {
     window.history.pushState({}, '', pathname);
@@ -44,8 +45,8 @@ function build_form({ media = false } = {}) {
             <input type="radio" name="media_width" value="100">
         </div>
         <div id="item-style-options" role="radiogroup">
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-none" value="" checked> None</label>
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1"> Item Style 1</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1" checked> Item Style 1</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item2" value="item2"> Item Style 2</label>
         </div>
         ${media ? `
         <input type="hidden" id="item-media-uuid" value="media-uuid-1" />
@@ -66,9 +67,20 @@ function set_value(selector, value) {
     document.querySelector(selector).value = value;
 }
 
+function select_style(value) {
+    document.querySelectorAll('input[name="styles"]').forEach((radio) => {
+        radio.checked = radio.value === value;
+    });
+}
+
 describe('itemsCommonStandardItemFormModule', () => {
 
+    let helper_module;
+
     beforeAll(() => {
+        const helper_src = readFileSync(HELPER_PATH, 'utf8');
+        (0, eval)(helper_src.replace(/^const\s+helperModule\s*=/m, 'globalThis.helperModule ='));
+        helper_module = globalThis.helperModule;
         // The IIFE reads endpointsModule.get_app_path() at eval time —
         // stub it before loading the module.
         globalThis.endpointsModule = {
@@ -105,22 +117,7 @@ describe('itemsCommonStandardItemFormModule', () => {
             set_field_error: vi.fn(),
             clear_field_error: vi.fn(),
         };
-        globalThis.helperModule = {
-            get_checked_radio_button: (radios) => {
-                if (!radios || !radios.length) return null;
-                const checked = Array.from(radios).find((b) => b && b.checked);
-                if (!checked) return null;
-                const v = String(checked.value);
-                return v === '' || v === 'undefined' ? null : v;
-            },
-            check_item_style_option: (value) => {
-                const radios = document.getElementsByName('styles');
-                if (!radios || !radios.length) return;
-                const target = value || '';
-                for (const r of radios) { if (r.value === target) { r.checked = true; return; } }
-                for (const r of radios) { if (r.value === '') { r.checked = true; return; } }
-            },
-        };
+        globalThis.helperModule = { ...helper_module };
         navigate('/items/standard/text');
         build_form();
     });
@@ -128,6 +125,8 @@ describe('itemsCommonStandardItemFormModule', () => {
     describe('text path', () => {
 
         it('assembles a text item with default type, mime type, and radio selections', () => {
+            select_style('item2');
+
             const result = globalThis.itemsCommonStandardItemFormModule
                 .get_common_standard_item_form_fields();
 
@@ -137,6 +136,7 @@ describe('itemsCommonStandardItemFormModule', () => {
                 mime_type: 'text/plain',
                 layout: 'media_top',
                 media_width: '50',
+                styles: 'item2',
                 margins: 'medium',
                 text_alignment: 'left',
             });
@@ -286,15 +286,17 @@ describe('itemsCommonStandardItemFormModule', () => {
     describe('set_item_style', () => {
 
         it('checks the radio that matches the saved key', () => {
-            globalThis.itemsCommonStandardItemFormModule.set_item_style('item1');
+            globalThis.itemsCommonStandardItemFormModule.set_item_style('item2');
 
-            expect(document.querySelector('#item-style-item1').checked).toBe(true);
+            expect(document.querySelector('#item-style-item2').checked).toBe(true);
         });
 
-        it('falls back to "None" when the saved key has no matching option', () => {
+        it('falls back to the first preset when the saved key has no matching option', () => {
+            select_style('item2');
+
             globalThis.itemsCommonStandardItemFormModule.set_item_style('item999');
 
-            expect(document.querySelector('#item-style-none').checked).toBe(true);
+            expect(document.querySelector('#item-style-item1').checked).toBe(true);
         });
     });
 

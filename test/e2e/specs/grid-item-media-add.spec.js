@@ -144,10 +144,15 @@ test.describe('Add grid media item form (items.add.grid.item.form.module — med
             `${APP_PATH}/items/grid/item/media`
             + `?exhibit_id=${EXHIBIT_UUID}&grid_id=${GRID_UUID}&item_id=existing-grid-item`
         );
+        await expect(page.locator('#exhibit-title')).toContainText('Grid host exhibit');
 
+        await page.click('#pick-item-media-btn');
+        await page.locator('#media-picker-modal .media-card').first().click();
+        await page.click('#media-picker-confirm-btn');
+        await expect(page.locator('#item-media-uuid')).toHaveValue('media-uuid-1');
         await page.click('#save-item-btn');
-        await page.waitForTimeout(250);
 
+        await expect(page.locator('#message .alert-warning')).toContainText('Already in edit mode.');
         expect(state.createCount).toBe(0);
     });
 });

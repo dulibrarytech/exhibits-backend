@@ -225,6 +225,7 @@ test.describe('Publish, unpublish and reorder act on one grid or timeline (live)
                 { timeout: 15_000 }
             ).toBe(3);
             expect(await late_item_flag()).toBe(1);
+            expect((await saved(request, `grids/${grid_a.uuid}`)).is_published).toBe(1);
             expect(await indexed(request, grid_b.uuid)).toBeNull();
             expect(await item_flags(request, grid_b)).toEqual([0, 0]);
         });
@@ -274,6 +275,7 @@ test.describe('Publish, unpublish and reorder act on one grid or timeline (live)
                 { timeout: 15_000 }
             ).toBe(3);
             expect(await late_item_flag()).toBe(1);
+            expect((await saved(request, `timelines/${timeline_a.uuid}`)).is_published).toBe(1);
             expect(await indexed(request, timeline_b.uuid)).toBeNull();
             expect(await item_flags(request, timeline_b)).toEqual([0, 0]);
         });

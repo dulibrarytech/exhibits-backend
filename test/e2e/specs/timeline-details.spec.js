@@ -66,6 +66,7 @@ test.describe('Timeline page — published timeline (timeline.page.module)', () 
 
         await expect(page.locator('#edit-timeline-btn')).toBeVisible();
         await expect(page.locator('#save-timeline-btn')).toBeHidden();
+        await expect(page.locator('#timeline-published-note')).toBeVisible();
         await expect(page.locator('#timeline-published-note')).toContainText(
             'Changes made to published exhibit timelines are immediately visible to the public'
         );
@@ -130,6 +131,7 @@ test.describe('Timeline page — published timeline (timeline.page.module)', () 
         await page.goto(TIMELINE_PAGE_URL);
 
         await expect(page.locator('#timeline-text-input .ql-editor')).toHaveText('Not mine');
+        await expect(page.locator('#timeline-no-permission-note')).toBeVisible();
         await expect(page.locator('#timeline-no-permission-note')).toContainText(
             'You do not have permission to update this timeline.'
         );
@@ -149,6 +151,7 @@ test.describe('Timeline page — published timeline (timeline.page.module)', () 
         await page.goto(TIMELINE_PAGE_URL);
 
         await expect(page.locator('#timeline-text-input .ql-editor')).toHaveText('Not mine either');
+        await expect(page.locator('#timeline-no-permission-note')).toBeVisible();
         await expect(page.locator('#timeline-no-permission-note')).toContainText(
             'You do not have permission to update this timeline.'
         );

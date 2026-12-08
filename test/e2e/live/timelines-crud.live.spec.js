@@ -63,7 +63,9 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
 
         const check = await apiGet(request, `/exhibits/${exhibit_uuid}/timelines/${timeline_uuid}`);
         expect(check.status).toBe(200);
-        expect(check.body).toContain(marker);
+        const saved = JSON.parse(check.body).data;
+        expect(saved.text).toContain(marker);
+        expect(saved.internal_name).toBe(`${marker}-internal`);
     });
 
     test('updates a timeline through the edit form', async ({ page, request }) => {

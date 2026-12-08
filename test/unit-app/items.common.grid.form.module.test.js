@@ -16,6 +16,7 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/grid-items/items.common.grid.form.module.js',
 );
+const HELPER_PATH = resolve(__dirname, '../../public/app/utils/helper.module.js');
 
 function build_form() {
     document.body.innerHTML = `
@@ -39,8 +40,7 @@ function build_form() {
             <option value="right">Right</option>
         </select>
         <div id="item-style-options" role="radiogroup">
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-none" value="" checked> None</label>
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1"> Item Style 1</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1" checked> Item Style 1</label>
             <label class="item-style-option"><input type="radio" name="styles" id="item-style-item2" value="item2"> Item Style 2</label>
             <label class="item-style-option"><input type="radio" name="styles" id="item-style-item3" value="item3"> Item Style 3</label>
         </div>
@@ -63,6 +63,8 @@ function select_style(value) {
 describe('itemsCommonStandardGridFormModule', () => {
 
     beforeAll(() => {
+        const helper_src = readFileSync(HELPER_PATH, 'utf8');
+        (0, eval)(helper_src.replace(/^const\s+helperModule\s*=/m, 'globalThis.helperModule ='));
         const src = readFileSync(MODULE_PATH, 'utf8');
         const patched = src.replace(
             /^const\s+itemsCommonStandardGridFormModule\s*=/m,
@@ -76,7 +78,7 @@ describe('itemsCommonStandardGridFormModule', () => {
         // Rich text fields read through rteModule; back the stub with the
         // same DOM elements the fixtures populate via .value.
         globalThis.rteModule = {
-            get_html: (id) => document.getElementById(id)?.value?.trim() ?? '',
+            get_html: (id) => document.getElementById(id)?.value ?? '',
             set_html: (id, html) => {
                 const el = document.getElementById(id);
                 if (el) el.value = html;
@@ -100,26 +102,6 @@ describe('itemsCommonStandardGridFormModule', () => {
             set_alert: vi.fn(),
             set_field_error: vi.fn(),
             clear_field_error: vi.fn(),
-        };
-        // The style-preset chooser (swatch radios) is read via
-        // helperModule.get_checked_radio_button and written via
-        // check_item_style_option. Stub both to mirror the real
-        // helper.module implementations.
-        globalThis.helperModule = {
-            get_checked_radio_button: (radios) => {
-                if (!radios || !radios.length) return null;
-                const checked = Array.from(radios).find((b) => b && b.checked);
-                if (!checked) return null;
-                const v = String(checked.value);
-                return v === '' || v === 'undefined' ? null : v;
-            },
-            check_item_style_option: (value) => {
-                const radios = document.getElementsByName('styles');
-                if (!radios || !radios.length) return;
-                const target = value || '';
-                for (const r of radios) { if (r.value === target) { r.checked = true; return; } }
-                for (const r of radios) { if (r.value === '') { r.checked = true; return; } }
-            },
         };
         build_form();
     });
@@ -244,24 +226,14 @@ describe('itemsCommonStandardGridFormModule', () => {
             expect(result.columns).toBe('2');
         });
 
-        it('sets styles to null when no preset is selected (empty option)', () => {
+        it('sets styles to null when the exhibit has no style presets', () => {
             set_value('#grid-columns', '3');
-            select_style('');
+            document.getElementById('item-style-options').innerHTML = '';
 
             const result = globalThis.itemsCommonStandardGridFormModule
                 .get_common_grid_form_fields();
 
             expect(result.styles).toBeNull();
-        });
-
-        it('trims surrounding whitespace from text', () => {
-            set_value('#grid-text-input', '\tspacey text\n');
-            set_value('#grid-columns', '3');
-
-            const result = globalThis.itemsCommonStandardGridFormModule
-                .get_common_grid_form_fields();
-
-            expect(result.text).toBe('spacey text');
         });
 
         it('returns false and renders an alert when an unexpected error is thrown', () => {
@@ -291,10 +263,12 @@ describe('itemsCommonStandardGridFormModule', () => {
             expect(document.querySelector('#item-style-item2').checked).toBe(true);
         });
 
-        it('falls back to "None" when the saved key has no matching option', () => {
+        it('falls back to the first preset when the saved key has no matching option', () => {
+            select_style('item3');
+
             globalThis.itemsCommonStandardGridFormModule.set_item_style('item999');
 
-            expect(document.querySelector('#item-style-none').checked).toBe(true);
+            expect(document.querySelector('#item-style-item1').checked).toBe(true);
         });
 
         it('is a no-op when the style options are missing', () => {
@@ -304,13 +278,17 @@ describe('itemsCommonStandardGridFormModule', () => {
             ).not.toThrow();
         });
 
-        it('selects "None" when styles_value is falsy', () => {
-            expect(() => {
-                globalThis.itemsCommonStandardGridFormModule.set_item_style(null);
-                globalThis.itemsCommonStandardGridFormModule.set_item_style('');
-                globalThis.itemsCommonStandardGridFormModule.set_item_style(undefined);
-            }).not.toThrow();
-            expect(document.querySelector('#item-style-none').checked).toBe(true);
+        it('selects the first preset when styles_value is falsy', () => {
+            for (const falsy of [null, '', undefined]) {
+                select_style('item3');
+
+                globalThis.itemsCommonStandardGridFormModule.set_item_style(falsy);
+
+                expect(
+                    document.querySelector('#item-style-item1').checked,
+                    `expected ${JSON.stringify(falsy)} to select the first preset`,
+                ).toBe(true);
+            }
         });
     });
 

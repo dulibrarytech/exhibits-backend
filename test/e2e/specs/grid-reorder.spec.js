@@ -74,16 +74,11 @@ test.describe('Grid items — row reorder', () => {
             { timeout: 5000, message: 'expected reorder POST to be captured after drag' }
         ).not.toBeNull();
 
-        expect(Array.isArray(state.lastReorderPayload)).toBe(true);
-        expect(state.lastReorderPayload.length).toBeGreaterThan(0);
-
-        // build_reorder_array (in reorder.module.js) emits objects with
-        // string uuids — assert the shape so a malformed payload would be
-        // visible without spec-coupling to the exact reorder.
-        for (const entry of state.lastReorderPayload) {
-            expect(typeof entry.uuid).toBe('string');
-            expect(entry.uuid.length).toBeGreaterThan(0);
-        }
+        const sent = [...state.lastReorderPayload].sort((a, b) => a.order - b.order);
+        expect(sent).toEqual([
+            { grid_id: GRID_UUID, uuid: 'g2', type: 'griditem', order: 1 },
+            { grid_id: GRID_UUID, uuid: 'g1', type: 'griditem', order: 2 },
+        ]);
     });
 
     // ─── Phase 4 / 5b': Move Up / Move Down dropdown items on grid items ─
@@ -159,6 +154,7 @@ test.describe('Grid items — row reorder', () => {
         }
         const orders = state.lastReorderPayload.map(e => e.order);
         expect(orders).toEqual([1, 2, 3]);
+        expect(state.lastReorderPayload.map(e => e.uuid)).toEqual(['g2', 'g1', 'g3']);
 
         // First row (uuid 'g1') is now in slot 2.
         const second_row_id = await page.locator('table#grid-items tbody tr:nth-child(2)').getAttribute('id');

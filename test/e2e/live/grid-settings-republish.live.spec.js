@@ -10,7 +10,10 @@ const {
     apiCreateGridItem,
     apiDeleteExhibit,
     apiSuppressExhibit,
-    apiGet
+    apiGet,
+    apiPost,
+    apiCreateMediaRecord,
+    apiDeleteMediaRecord
 } = require('./fixtures/live-api');
 
 const API = `${APP_PATH}/api/v1`;
@@ -22,6 +25,7 @@ test.describe('Published grid settings (live)', () => {
     let first_grid_as_published = null;
     let grid_uuid = null;
     let late_item_uuid = null;
+    let media_uuid = null;
     let stamp = null;
 
     const headers = () => role_headers('administrator');
@@ -98,7 +102,9 @@ test.describe('Published grid settings (live)', () => {
     test.afterEach(async ({ request }) => {
         await apiSuppressExhibit(request, exhibit_uuid);
         await apiDeleteExhibit(request, exhibit_uuid);
+        await apiDeleteMediaRecord(request, media_uuid);
         exhibit_uuid = null;
+        media_uuid = null;
     });
 
     test('saved text and columns reach the search index, and no item is published by the save', async ({ page, request }) => {
@@ -151,5 +157,61 @@ test.describe('Published grid settings (live)', () => {
         expect((await indexed_grid(request)).items).toHaveLength(4);
         expect((await saved_grid(request)).columns).toBe(4);
         expect(await indexed_grid(request, first_grid_uuid)).toEqual(first_grid_as_published);
+    });
+
+    test('a media item keeps its picture details when it is published and then edited', async ({ request }) => {
+        const media_name = `pw2-grid-media-${stamp}`;
+        media_uuid = await apiCreateMediaRecord(request, media_name);
+
+        const created = await apiPost(request, `/exhibits/${exhibit_uuid}/grids/${grid_uuid}/items`, {
+            is_member_of_grid: grid_uuid,
+            is_member_of_exhibit: exhibit_uuid,
+            item_type: 'image',
+            mime_type: 'image/png',
+            title: `media-item-${stamp}`,
+            text: `<p>media-item-original-${stamp}</p>`,
+            media_uuid,
+            layout: 'media_top',
+            media_width: 50,
+            styles: {},
+            created_by: 'pw-e2e-admin'
+        });
+
+        expect(created.status).toBe(201);
+
+        const media_item_uuid = created.json.data;
+        const indexed_entry = async () => ((await indexed_grid(request))?.items ?? [])
+            .find((item) => item.uuid === media_item_uuid) ?? null;
+
+        await test.step('row Publish', async () => {
+            const published = await request.post(
+                `${API}/exhibits/${exhibit_uuid}/publish/${grid_uuid}/item/${media_item_uuid}?type=grid_item`,
+                { headers: headers() }
+            );
+
+            expect(published.status()).toBe(200);
+            await expect.poll(async () => (await indexed_entry())?.media_name ?? null, { timeout: 15_000 })
+                .toBe(media_name);
+            expect((await indexed_entry()).media_iiif?.image_url).toContain(media_uuid);
+        });
+
+        await test.step('edit', async () => {
+            const edited = await request.put(
+                `${API}/exhibits/${exhibit_uuid}/grids/${grid_uuid}/items/${media_item_uuid}`,
+                {
+                    headers: headers(),
+                    data: { text: `<p>media-item-changed-${stamp}</p>`, styles: {}, is_published: 'true' }
+                }
+            );
+
+            expect(edited.status()).toBe(201);
+            await expect.poll(async () => JSON.stringify(await indexed_entry()), { timeout: 15_000 })
+                .toContain(`media-item-changed-${stamp}`);
+
+            const entry = await indexed_entry();
+
+            expect(entry.media_name).toBe(media_name);
+            expect(entry.media_iiif?.image_url).toContain(media_uuid);
+        });
     });
 });

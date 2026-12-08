@@ -16,6 +16,7 @@ const MODULE_PATH = resolve(
     __dirname,
     '../../public/app/heading-items/items.common.heading.form.module.js',
 );
+const HELPER_PATH = resolve(__dirname, '../../public/app/utils/helper.module.js');
 
 function build_form() {
     document.body.innerHTML = `
@@ -35,8 +36,8 @@ function build_form() {
             <option value="center">Center</option>
         </select>
         <div id="item-style-options" role="radiogroup">
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-none" value="" checked> None</label>
-            <label class="item-style-option"><input type="radio" name="styles" id="item-style-heading1" value="heading1"> Heading Style 1</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-heading1" value="heading1" checked> Heading Style 1</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-heading2" value="heading2"> Heading Style 2</label>
         </div>
     `;
 }
@@ -54,6 +55,8 @@ function select_style(value) {
 describe('itemsCommonHeadingFormModule', () => {
 
     beforeAll(() => {
+        const helper_src = readFileSync(HELPER_PATH, 'utf8');
+        (0, eval)(helper_src.replace(/^const\s+helperModule\s*=/m, 'globalThis.helperModule ='));
         const src = readFileSync(MODULE_PATH, 'utf8');
         const patched = src.replace(
             /^const\s+itemsCommonHeadingFormModule\s*=/m,
@@ -85,22 +88,6 @@ describe('itemsCommonHeadingFormModule', () => {
             set_field_error: vi.fn(),
             clear_field_error: vi.fn(),
         };
-        globalThis.helperModule = {
-            get_checked_radio_button: (radios) => {
-                if (!radios || !radios.length) return null;
-                const checked = Array.from(radios).find((b) => b && b.checked);
-                if (!checked) return null;
-                const v = String(checked.value);
-                return v === '' || v === 'undefined' ? null : v;
-            },
-            check_item_style_option: (value) => {
-                const radios = document.getElementsByName('styles');
-                if (!radios || !radios.length) return;
-                const target = value || '';
-                for (const r of radios) { if (r.value === target) { r.checked = true; return; } }
-                for (const r of radios) { if (r.value === '') { r.checked = true; return; } }
-            },
-        };
         build_form();
     });
 
@@ -110,7 +97,7 @@ describe('itemsCommonHeadingFormModule', () => {
             set_value('#item-heading-text-input', 'Chapter One');
             set_value('#margins', 'small');
             set_value('#text-align', 'center');
-            select_style('heading1');
+            select_style('heading2');
 
             const result = globalThis.itemsCommonHeadingFormModule
                 .get_common_heading_form_fields();
@@ -118,7 +105,7 @@ describe('itemsCommonHeadingFormModule', () => {
             expect(result).toEqual({
                 text: 'Chapter One',
                 type: 'heading',
-                styles: 'heading1',
+                styles: 'heading2',
                 margins: 'small',
                 text_alignment: 'center',
             });
@@ -190,8 +177,8 @@ describe('itemsCommonHeadingFormModule', () => {
             expect(with_flag.is_published).toBe('1');
         });
 
-        it('sets styles to null when no preset is selected (empty option)', () => {
-            select_style('');
+        it('sets styles to null when the exhibit has no style presets', () => {
+            document.getElementById('item-style-options').innerHTML = '';
 
             const result = globalThis.itemsCommonHeadingFormModule
                 .get_common_heading_form_fields();
@@ -226,15 +213,17 @@ describe('itemsCommonHeadingFormModule', () => {
     describe('set_item_style', () => {
 
         it('checks the radio that matches the saved key', () => {
-            globalThis.itemsCommonHeadingFormModule.set_item_style('heading1');
+            globalThis.itemsCommonHeadingFormModule.set_item_style('heading2');
 
-            expect(document.querySelector('#item-style-heading1').checked).toBe(true);
+            expect(document.querySelector('#item-style-heading2').checked).toBe(true);
         });
 
-        it('falls back to "None" when the saved key has no matching option', () => {
+        it('falls back to the first preset when the saved key has no matching option', () => {
+            select_style('heading2');
+
             globalThis.itemsCommonHeadingFormModule.set_item_style('heading999');
 
-            expect(document.querySelector('#item-style-none').checked).toBe(true);
+            expect(document.querySelector('#item-style-heading1').checked).toBe(true);
         });
     });
 

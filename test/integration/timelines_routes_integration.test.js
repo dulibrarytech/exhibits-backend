@@ -360,6 +360,83 @@ describe('Timeline Routes Integration (real router)', () => {
         });
     });
 
+    describe('Permission names', () => {
+
+        test.each([
+            {
+                route: 'POST timeline',
+                method: 'post',
+                template: ENDPOINTS.timeline_records.post.endpoint,
+                body: { internal_name: 'x', text: 'timeline' },
+                permissions: ['add_item', 'add_item_to_any_exhibit'],
+                record_type: 'timeline',
+                child_id: null
+            },
+            {
+                route: 'PUT timeline',
+                method: 'put',
+                template: ENDPOINTS.timeline_records.put.endpoint,
+                body: { text: 'renamed' },
+                permissions: ['update_item', 'update_any_item'],
+                record_type: 'timeline',
+                child_id: TEST_TIMELINE_ID
+            },
+            {
+                route: 'POST timeline item',
+                method: 'post',
+                template: ENDPOINTS.timeline_item_records.post.endpoint,
+                body: { title: 'item', date: '2026-01-01' },
+                permissions: ['add_item', 'add_item_to_any_exhibit'],
+                record_type: 'timeline_item',
+                child_id: null
+            },
+            {
+                route: 'PUT timeline item',
+                method: 'put',
+                template: ENDPOINTS.timeline_item_records.put.endpoint,
+                body: { title: 'renamed' },
+                permissions: ['update_item', 'update_any_item'],
+                record_type: 'timeline_item',
+                child_id: TEST_ITEM_ID
+            },
+            {
+                route: 'DELETE timeline item',
+                method: 'delete',
+                template: ENDPOINTS.timeline_item_records.delete.endpoint,
+                query: { type: 'timeline_item' },
+                permissions: ['delete_item', 'delete_any_item'],
+                record_type: 'timeline_item',
+                child_id: TEST_ITEM_ID
+            },
+            {
+                route: 'POST publish timeline item',
+                method: 'post',
+                template: ENDPOINTS.timeline_item_records.timeline_item_publish.post.endpoint,
+                permissions: ['publish_item', 'publish_any_item'],
+                record_type: 'timeline_item',
+                child_id: TEST_ITEM_ID
+            },
+            {
+                route: 'POST suppress timeline item',
+                method: 'post',
+                template: ENDPOINTS.timeline_item_records.timeline_item_suppress.post.endpoint,
+                permissions: ['suppress_item', 'suppress_any_item'],
+                record_type: 'timeline_item',
+                child_id: TEST_ITEM_ID
+            }
+        ])('$route checks $permissions', async ({ method, template, query = {}, body = {}, permissions, record_type, child_id }) => {
+            await request(app)[method](path_for(template, IDS)).query(query).send(body);
+
+            expect(AUTHORIZE.check_permission).toHaveBeenCalledTimes(1);
+            expect(AUTHORIZE.check_permission).toHaveBeenCalledWith(expect.objectContaining({
+                permissions,
+                record_type,
+                parent_id: TEST_EXHIBIT_ID,
+                child_id
+            }));
+        });
+    });
+
     // ==================== VALIDATION ====================
 
     describe('Path-param forwarding', () => {

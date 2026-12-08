@@ -106,10 +106,13 @@ test.describe('Add grid form (items.add.grid.form.module)', () => {
 
         // item_id present → create_grid_record bails out without POSTing.
         await page.goto(`${APP_PATH}/items/grid?exhibit_id=${EXHIBIT_UUID}&item_id=existing-grid`);
+        await expect(page.locator('#exhibit-title')).toContainText('Grid host exhibit');
 
+        await page.fill('#grid-text-input .ql-editor', 'My new grid');
+        await page.fill('#grid-internal-name-input', 'Staff grid label');
         await page.click('#save-item-btn');
-        await page.waitForTimeout(250);
 
+        await expect(page.locator('#message .alert-warning')).toContainText('Already in edit mode.');
         expect(state.createCount).toBe(0);
     });
 });

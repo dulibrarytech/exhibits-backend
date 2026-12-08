@@ -440,7 +440,7 @@ describe('Exhibit_timeline_record_tasks', () => {
                 'user456'
             );
 
-            expect(mockQuery.update).toHaveBeenCalled();
+            expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 1, updated_by: 'user456' });
         });
     });
 
@@ -522,6 +522,9 @@ describe('Exhibit_timeline_record_tasks', () => {
                 const result = await timelineTasks.set_to_publish(exhibitUUID);
                 expect(result.success).toBe(true);
                 expect(result.affected_rows).toBe(2);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ is_member_of_exhibit: exhibitUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 1 });
             });
 
             test('should throw error for invalid UUID', async () => {
@@ -538,6 +541,9 @@ describe('Exhibit_timeline_record_tasks', () => {
 
                 const result = await timelineTasks.set_timeline_to_publish(timelineUUID);
                 expect(result.success).toBe(true);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ uuid: timelineUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 1 });
             });
         });
 
@@ -549,6 +555,9 @@ describe('Exhibit_timeline_record_tasks', () => {
 
                 const result = await timelineTasks.set_timeline_item_to_publish(timelineItemUUID);
                 expect(result.success).toBe(true);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_item_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ uuid: timelineItemUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 1 });
             });
         });
 
@@ -561,6 +570,9 @@ describe('Exhibit_timeline_record_tasks', () => {
                 const result = await timelineTasks.set_to_publish_timeline_items(timelineUUID);
                 expect(result.success).toBe(true);
                 expect(result.affected_rows).toBe(3);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_item_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ is_member_of_timeline: timelineUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 1 });
             });
         });
 
@@ -573,6 +585,9 @@ describe('Exhibit_timeline_record_tasks', () => {
                 const result = await timelineTasks.set_to_suppress(exhibitUUID);
                 expect(result.success).toBe(true);
                 expect(result.status).toBe('suppressed');
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ is_member_of_exhibit: exhibitUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 0 });
             });
         });
 
@@ -584,6 +599,9 @@ describe('Exhibit_timeline_record_tasks', () => {
 
                 const result = await timelineTasks.set_timeline_to_suppress(timelineUUID);
                 expect(result.success).toBe(true);
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ uuid: timelineUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 0 });
             });
         });
 
@@ -596,6 +614,9 @@ describe('Exhibit_timeline_record_tasks', () => {
                 const result = await timelineTasks.set_to_suppressed_timeline_items(timelineUUID);
                 expect(result.success).toBe(true);
                 expect(result.status).toBe('suppressed');
+                expect(mockDB).toHaveBeenLastCalledWith(mockTABLE.timeline_item_records);
+                expect(mockQuery.where).toHaveBeenCalledWith({ is_member_of_timeline: timelineUUID });
+                expect(mockQuery.update).toHaveBeenCalledWith({ is_published: 0 });
             });
         });
     });

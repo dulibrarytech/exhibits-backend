@@ -496,6 +496,83 @@ describe('Grid Routes Integration (real router)', () => {
         });
     });
 
+    describe('Permission names', () => {
+
+        test.each([
+            {
+                route: 'POST grid',
+                method: 'post',
+                template: ENDPOINTS.grid_records.post.endpoint,
+                body: { columns: 2, internal_name: 'x' },
+                permissions: ['add_item', 'add_item_to_any_exhibit'],
+                record_type: 'grid',
+                child_id: null
+            },
+            {
+                route: 'PUT grid',
+                method: 'put',
+                template: ENDPOINTS.grid_records.put.endpoint,
+                body: { columns: 3 },
+                permissions: ['update_item', 'update_any_item'],
+                record_type: 'grid',
+                child_id: TEST_GRID_ID
+            },
+            {
+                route: 'POST grid item',
+                method: 'post',
+                template: ENDPOINTS.grid_item_records.post.endpoint,
+                body: { title: 'item', item_type: 'text' },
+                permissions: ['add_item', 'add_item_to_any_exhibit'],
+                record_type: 'grid_item',
+                child_id: TEST_GRID_ID
+            },
+            {
+                route: 'PUT grid item',
+                method: 'put',
+                template: ENDPOINTS.grid_item_records.put.endpoint,
+                body: { title: 'renamed' },
+                permissions: ['update_item', 'update_any_item'],
+                record_type: 'grid_item',
+                child_id: TEST_ITEM_ID
+            },
+            {
+                route: 'DELETE grid item',
+                method: 'delete',
+                template: ENDPOINTS.grid_item_records.delete.endpoint,
+                query: { type: 'grid_item' },
+                permissions: ['delete_item', 'delete_any_item'],
+                record_type: 'grid_item',
+                child_id: TEST_ITEM_ID
+            },
+            {
+                route: 'POST publish grid item',
+                method: 'post',
+                template: ENDPOINTS.grid_item_records.grid_item_publish.post.endpoint,
+                permissions: ['publish_item', 'publish_any_item'],
+                record_type: 'grid_item',
+                child_id: TEST_ITEM_ID
+            },
+            {
+                route: 'POST suppress grid item',
+                method: 'post',
+                template: ENDPOINTS.grid_item_records.grid_item_suppress.post.endpoint,
+                permissions: ['suppress_item', 'suppress_any_item'],
+                record_type: 'grid_item',
+                child_id: TEST_ITEM_ID
+            }
+        ])('$route checks $permissions', async ({ method, template, query = {}, body = {}, permissions, record_type, child_id }) => {
+            await request(app)[method](path_for(template, IDS)).query(query).send(body);
+
+            expect(AUTHORIZE.check_permission).toHaveBeenCalledTimes(1);
+            expect(AUTHORIZE.check_permission).toHaveBeenCalledWith(expect.objectContaining({
+                permissions,
+                record_type,
+                parent_id: TEST_EXHIBIT_ID,
+                child_id
+            }));
+        });
+    });
+
     // ==================== VALIDATION ====================
 
     describe('Path-format validation', () => {

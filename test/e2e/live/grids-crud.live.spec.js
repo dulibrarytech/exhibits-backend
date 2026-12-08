@@ -75,7 +75,9 @@ test.describe('Grids and grid items CRUD (live)', () => {
 
         const check = await apiGet(request, `/exhibits/${exhibit_uuid}/grids/${grid_uuid}`);
         expect(check.status).toBe(200);
-        expect(check.body).toContain(marker);
+        const saved = JSON.parse(check.body).data;
+        expect(saved.text).toContain(marker);
+        expect(saved.internal_name).toBe(`${marker}-internal`);
     });
 
     test('updates a grid through the edit form', async ({ page, request }) => {

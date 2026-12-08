@@ -97,10 +97,13 @@ test.describe('Add timeline form (items.add.vertical.timeline.form.module)', () 
         await page.goto(
             `${APP_PATH}/items/vertical-timeline?exhibit_id=${EXHIBIT_UUID}&item_id=existing-timeline`
         );
+        await expect(page.locator('#exhibit-title')).toContainText('Timeline host exhibit');
 
+        await page.fill('#timeline-text-input .ql-editor', 'My new timeline');
+        await page.fill('#timeline-internal-name-input', 'Staff timeline label');
         await page.click('#save-timeline-btn');
-        await page.waitForTimeout(250);
 
+        await expect(page.locator('#message .alert-warning')).toContainText('Already in edit mode.');
         expect(state.createCount).toBe(0);
     });
 });
