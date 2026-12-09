@@ -81,7 +81,7 @@ async function open_grid_page(page, options) {
     await expect(page.locator('#grid-text-input .ql-editor')).not.toBeEmpty();
 }
 
-test.describe('Grid page — one Item Data card', () => {
+test.describe('Grid page — one Grid Data card', () => {
 
     test('the whole grid form is one card, with Styles and Save inside it', async ({ page }) => {
         await open_grid_page(page, { width: 1366, height: 768 });

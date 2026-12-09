@@ -232,7 +232,7 @@ test.describe('Expired session on the grid page', () => {
         await expect(banner(page)).toContainText(PLAIN_TEXT);
     });
 
-    test('Save on the Item Data card shows the notice, not the server text', async ({ page }) => {
+    test('Save on the Grid Data card shows the notice, not the server text', async ({ page }) => {
         await open_grid_page(page);
         await expire_session(page);
 
