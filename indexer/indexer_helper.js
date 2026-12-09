@@ -680,6 +680,7 @@ const construct_timeline_index_record = (record) => {
         is_member_of_exhibit: record.is_member_of_exhibit,
         uuid: record.uuid,
         type: record.type,
+        orientation: record.orientation,
         text: record.text,
         styles: record.styles,
         subjects: process_subjects(record.item_subjects),

@@ -56,6 +56,15 @@ test.describe('Items list page (items.module.js)', () => {
         await expect(page.getByText('Third')).toBeVisible();
     });
 
+    test('the side menu offers Add Timeline', async ({ page }) => {
+        await stubMixedItemsListApi(page, { exhibitId: EXHIBIT_UUID, items: [] });
+
+        await page.goto(`${APP_PATH}/items?exhibit_id=${EXHIBIT_UUID}`);
+
+        const link = page.locator('#item-vertical-timeline-link');
+        await expect(link).toHaveText('Add Timeline');
+    });
+
     test('shows empty-state alert when API returns no items', async ({ page }) => {
         await stubMixedItemsListApi(page, {
             exhibitId: EXHIBIT_UUID,

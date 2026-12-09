@@ -942,4 +942,36 @@ describe('Exhibit_timeline_record_tasks', () => {
             expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ updated_by: name }));
         });
     });
+
+    describe('orientation', () => {
+
+        test('a new timeline keeps the chosen orientation', async () => {
+            const trx_query = createMockQuery();
+            trx_query.timeout.mockResolvedValue([1]);
+            trx_query.first.mockResolvedValue({ id: 1, uuid: timelineUUID });
+            mockDB.transaction.mockImplementation(async (callback) => callback(jest.fn(() => trx_query)));
+
+            await timelineTasks.create_timeline_record({
+                uuid: timelineUUID,
+                is_member_of_exhibit: exhibitUUID,
+                orientation: 'horizontal'
+            });
+
+            expect(trx_query.insert).toHaveBeenCalledWith(expect.objectContaining({ orientation: 'horizontal' }));
+        });
+
+        test('a saved timeline keeps the chosen orientation', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: timelineUUID, is_deleted: 0 })
+                .mockResolvedValueOnce(1);
+
+            await timelineTasks.update_timeline_record({
+                uuid: timelineUUID,
+                is_member_of_exhibit: exhibitUUID,
+                orientation: 'horizontal'
+            });
+
+            expect(mockQuery.update).toHaveBeenCalledWith(expect.objectContaining({ orientation: 'horizontal' }));
+        });
+    });
 });

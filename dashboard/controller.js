@@ -138,7 +138,7 @@ const NAV_CONFIGS = {
             { id: 'standard-media-item-link', label: 'Add Media Item', icon: 'ti-image', nav_path: '/items/standard/media?exhibit_id={exhibit_id}' },
             { id: 'standard-text-item-link', label: 'Add Text Item', icon: 'ti-align-center', nav_path: '/items/standard/text?exhibit_id={exhibit_id}' },
             { id: 'item-grid-link', label: 'Add Grid', icon: 'fa fa-th', nav_path: '/items/grid?exhibit_id={exhibit_id}' },
-            { id: 'item-vertical-timeline-link', label: 'Add Vertical Timeline', icon: 'ti-calendar', nav_path: '/items/vertical-timeline?exhibit_id={exhibit_id}' },
+            { id: 'item-vertical-timeline-link', label: 'Add Timeline', icon: 'ti-calendar', nav_path: '/items/vertical-timeline?exhibit_id={exhibit_id}' },
             { id: 'item-content-block', label: 'Add Content Block', icon: 'ti-widget', nav_path: '/items/content-block?exhibit_id={exhibit_id}' }
         ]
     },

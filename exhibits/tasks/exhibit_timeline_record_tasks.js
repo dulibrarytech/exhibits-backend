@@ -54,8 +54,8 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
         // titles-to-subheadings migration (timeline containers no longer carry a title).
         // `internal_name` is dashboard-only: stored and listed, never indexed.
         const ALLOWED_FIELDS = [
-            'uuid', 'is_member_of_exhibit', 'type', 'text', 'internal_name', 'styles', 'order',
-            'is_deleted', 'is_published', 'owner', 'margins', 'text_alignment', 'created_by'
+            'uuid', 'is_member_of_exhibit', 'type', 'orientation', 'text', 'internal_name', 'styles',
+            'order', 'is_deleted', 'is_published', 'owner', 'margins', 'text_alignment', 'created_by'
         ];
 
         try {
@@ -232,7 +232,7 @@ const Exhibit_timeline_record_tasks = class extends Base_tasks {
 
         // `internal_name` is dashboard-only: stored and listed, never indexed.
         const UPDATABLE_FIELDS = [
-            'type', 'text', 'internal_name', 'styles', 'order', 'is_published',
+            'type', 'orientation', 'text', 'internal_name', 'styles', 'order', 'is_published',
             'owner', 'margins', 'text_alignment', 'updated_by'
         ];
 

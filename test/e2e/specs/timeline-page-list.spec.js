@@ -197,7 +197,7 @@ test.describe('Timeline page — item list (items.timeline.module)', () => {
             await open_timeline_page(page, { items: [] });
 
             await expect(page.locator('#item-card')).toBeVisible();
-            await expect(page.locator('h1')).toHaveText('Timeline host exhibit - Vertical Timeline');
+            await expect(page.locator('h1')).toHaveText('Timeline host exhibit - Timeline');
             await expect(page.locator('table#timeline-items tbody')).toContainText('No timeline items found');
             await expect(page.locator('#add-timeline-item-btn')).toBeVisible();
             await expect(page.locator('#message')).toBeEmpty();

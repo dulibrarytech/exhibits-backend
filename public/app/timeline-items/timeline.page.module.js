@@ -111,6 +111,7 @@ const timelinePageModule = (function () {
         set_created(record);
         rteModule.set_html('timeline-text-input', record.text || '');
         domModule.set_value('#timeline-internal-name-input', helperModule.unescape(record.internal_name || ''));
+        domModule.set_value('#timeline-orientation', record.orientation ?? 'vertical');
 
         await itemsCommonVerticalTimelineFormModule.wait_for_styles();
         itemsCommonVerticalTimelineFormModule.set_item_style(record.styles);

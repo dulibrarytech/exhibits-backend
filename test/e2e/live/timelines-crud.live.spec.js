@@ -48,6 +48,7 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
         await page.fill('#timeline-text-input .ql-editor', marker);
         // Internal name is required — the form blocks the save without it.
         await page.fill('#timeline-internal-name-input', `${marker}-internal`);
+        await page.selectOption('#timeline-orientation', 'horizontal');
 
         const create_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());
@@ -66,6 +67,7 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
         const saved = JSON.parse(check.body).data;
         expect(saved.text).toContain(marker);
         expect(saved.internal_name).toBe(`${marker}-internal`);
+        expect(saved.orientation).toBe('horizontal');
     });
 
     test('updates a timeline through the edit form', async ({ page, request }) => {
@@ -80,8 +82,10 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
 
         const text_input = page.locator('#timeline-text-input .ql-editor');
         await expect(text_input).toHaveText(new RegExp(original), { timeout: 10_000 });
+        await expect(page.locator('#timeline-orientation')).toHaveValue('vertical');
 
         await text_input.fill(updated);
+        await page.selectOption('#timeline-orientation', 'horizontal');
 
         const put_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());
@@ -97,6 +101,7 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
         const check = await apiGet(request, `/exhibits/${exhibit_uuid}/timelines/${timeline_uuid}`);
         expect(check.status).toBe(200);
         expect(check.body).toContain(updated);
+        expect(JSON.parse(check.body).data.orientation).toBe('horizontal');
     });
 
     test('deletes a timeline through the delete confirmation page', async ({ page, request }) => {

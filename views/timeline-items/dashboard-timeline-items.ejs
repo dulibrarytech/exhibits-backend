@@ -6,7 +6,7 @@
     <%- include('../partials/main-header.ejs'); %>
     <main id="main" class="content" tabindex="-1">
         <div id="message"></div>
-        <h1><span id="exhibit-title"></span> - Vertical Timeline</h1>
+        <h1><span id="exhibit-title"></span> - Timeline</h1>
 
         <div id="timeline-data-card" class="card">
             <div class="card-header">
@@ -19,7 +19,14 @@
                 <div class="row">
                     <div class="col-xl-8">
                         <%- include('partials/timeline-text-field.ejs', { compact: true }); %>
-                        <%- include('partials/timeline-internal-name-field.ejs'); %>
+                        <div class="row align-items-end">
+                            <div class="col-md">
+                                <%- include('partials/timeline-internal-name-field.ejs'); %>
+                            </div>
+                            <div class="col-md-auto" style="width: 22rem">
+                                <%- include('partials/timeline-orientation-field.ejs'); %>
+                            </div>
+                        </div>
                     </div>
                     <div id="item-styles-card" class="col-xl-4">
                         <div class="form-text text-muted mb-2" style="font-size: 17px">Styles</div>

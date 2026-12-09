@@ -57,6 +57,7 @@ test.describe('Timeline page — published timeline (timeline.page.module)', () 
 
         await expect(page.locator('#timeline-text-input .ql-editor')).toHaveAttribute('contenteditable', 'false');
         await expect(page.locator('#timeline-internal-name-input')).toBeDisabled();
+        await expect(page.locator('#timeline-orientation')).toBeDisabled();
         await expect(page.locator('#margins')).toBeDisabled();
         await expect(page.locator('#text-align')).toBeDisabled();
 
@@ -104,6 +105,7 @@ test.describe('Timeline page — published timeline (timeline.page.module)', () 
 
         await expect(page.locator('#timeline-internal-name-input')).toBeEnabled();
         await expect(page.locator('#timeline-internal-name-input')).toBeFocused();
+        await expect(page.locator('#timeline-orientation')).toBeEnabled();
         await expect(page.locator('#margins')).toBeEnabled();
         await expect(page.locator('#timeline-text-input .ql-editor')).toHaveAttribute('contenteditable', 'true');
         await expect(page.locator('#save-timeline-btn')).toBeVisible();

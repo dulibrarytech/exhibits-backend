@@ -44,6 +44,7 @@ test.describe('Timeline page — timeline form (timeline.page.module)', () => {
                 uuid: TIMELINE_UUID,
                 title: 'Existing title (not displayed)',
                 text: 'Existing timeline text',
+                orientation: 'horizontal',
                 margins: 'large',
                 text_alignment: 'center',
                 created_by: 'tester',
@@ -53,14 +54,36 @@ test.describe('Timeline page — timeline form (timeline.page.module)', () => {
 
         await page.goto(TIMELINE_PAGE_URL);
 
-        await expect(page.locator('h1')).toHaveText('Timeline host exhibit - Vertical Timeline');
+        await expect(page.locator('h1')).toHaveText('Timeline host exhibit - Timeline');
         await expect(page.locator('#timeline-text-input .ql-editor')).toHaveText('Existing timeline text');
         await expect(page.locator('#timeline-internal-name-input')).toHaveValue('Sample timeline internal name');
+        await expect(page.locator('#timeline-orientation')).toHaveValue('horizontal');
         await expect(page.locator('#margins')).toHaveValue('large');
         await expect(page.locator('#text-align')).toHaveValue('center');
         await expect(page.locator('#created')).toContainText(/Created by tester/);
         await expect(page.locator('#save-timeline-btn')).toBeVisible();
         await expect(page.locator('table#timeline-items tbody tr')).toHaveCount(3);
+    });
+
+    test('places Orientation beside Internal Name', async ({ page }) => {
+        await stubDashboardDeps(page, {
+            exhibit: { record: exhibitFixture({ uuid: EXHIBIT_UUID }) },
+        });
+        await stubTimelineRecordApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            record: timelineRecordFixture({ uuid: TIMELINE_UUID }),
+        });
+
+        await page.goto(TIMELINE_PAGE_URL);
+        await expect(page.locator('#timeline-internal-name-input')).toHaveValue('Sample timeline internal name');
+        await expect(page.locator('#timeline-orientation')).toBeVisible();
+
+        const internal_name_box = await page.locator('#timeline-internal-name-input').boundingBox();
+        const select_box = await page.locator('#timeline-orientation').boundingBox();
+
+        expect(select_box.x).toBeGreaterThanOrEqual(internal_name_box.x + internal_name_box.width);
+        expect(select_box.y).toBeLessThan(internal_name_box.y + internal_name_box.height);
+        expect(select_box.y + select_box.height).toBeGreaterThan(internal_name_box.y);
     });
 
     test('legacy timelines without internal_name must supply one before saving', async ({ page }) => {
@@ -94,9 +117,11 @@ test.describe('Timeline page — timeline form (timeline.page.module)', () => {
 
         await page.goto(TIMELINE_PAGE_URL);
         await expect(page.locator('#timeline-text-input .ql-editor')).toHaveText('Original timeline text');
+        await expect(page.locator('#timeline-orientation')).toHaveValue('vertical');
 
         await page.fill('#timeline-text-input .ql-editor', 'Edited timeline text');
         await page.fill('#timeline-internal-name-input', 'Renamed staff label');
+        await page.selectOption('#timeline-orientation', 'horizontal');
         await page.selectOption('#margins', 'small');
         await page.selectOption('#text-align', 'right');
         await page.click('#save-timeline-btn');
@@ -105,6 +130,7 @@ test.describe('Timeline page — timeline form (timeline.page.module)', () => {
         expect(state.lastUpdatePayload).toMatchObject({
             text: '<p>Edited timeline text</p>',
             internal_name: 'Renamed staff label',
+            orientation: 'horizontal',
             margins: 'small',
             text_alignment: 'right',
         });

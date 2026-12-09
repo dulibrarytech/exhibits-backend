@@ -24,6 +24,10 @@ function build_form() {
         <div id="message"></div>
         <input type="text" id="timeline-text-input" />
         <input type="text" id="timeline-internal-name-input" value="Staff timeline name" />
+        <select id="timeline-orientation">
+            <option value="vertical" selected>Vertical</option>
+            <option value="horizontal">Horizontal</option>
+        </select>
         <select id="margins">
             <option value="small">Small</option>
             <option value="medium" selected>Medium</option>
@@ -104,10 +108,29 @@ describe('itemsCommonVerticalTimelineFormModule', () => {
             expect(result).toEqual({
                 text: 'Timeline copy',
                 internal_name: 'Staff timeline name',
+                orientation: 'vertical',
                 styles: 'item2',
                 margins: 'large',
                 text_alignment: 'center',
             });
+        });
+
+        it('returns the orientation chosen in the dropdown', () => {
+            set_value('#timeline-orientation', 'horizontal');
+
+            const result = globalThis.itemsCommonVerticalTimelineFormModule
+                .get_common_timeline_form_fields();
+
+            expect(result.orientation).toBe('horizontal');
+        });
+
+        it('returns a blank orientation when the page has no orientation dropdown', () => {
+            document.querySelector('#timeline-orientation').remove();
+
+            const result = globalThis.itemsCommonVerticalTimelineFormModule
+                .get_common_timeline_form_fields();
+
+            expect(result.orientation).toBe('');
         });
 
         it('returns false and flags the field when internal name is empty', () => {

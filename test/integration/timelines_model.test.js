@@ -347,6 +347,62 @@ describe('Timelines Model Integration Tests', () => {
         });
     });
 
+    describe('timeline orientation', () => {
+
+        test('passes vertical and horizontal through on create and update', async () => {
+            for (const orientation of ['vertical', 'horizontal']) {
+                const created = await TIMELINES_MODEL.create_timeline_record(TEST_EXHIBIT_UUID, {
+                    internal_name: 'Test Timeline',
+                    orientation
+                });
+                const updated = await TIMELINES_MODEL.update_timeline_record(TEST_EXHIBIT_UUID, TEST_TIMELINE_UUID, {
+                    orientation
+                });
+
+                expect(created.status).toBe(201);
+                expect(updated.status).toBe(201);
+                expect(mockTimelineRecordTask.create_timeline_record.mock.calls.at(-1)[0].orientation).toBe(orientation);
+                expect(mockTimelineRecordTask.update_timeline_record.mock.calls.at(-1)[0].orientation).toBe(orientation);
+            }
+        });
+
+        test('drops a missing or blank orientation before saving', async () => {
+            for (const missing of [undefined, null, '']) {
+                await TIMELINES_MODEL.create_timeline_record(TEST_EXHIBIT_UUID, {
+                    internal_name: 'Test Timeline',
+                    orientation: missing
+                });
+                await TIMELINES_MODEL.update_timeline_record(TEST_EXHIBIT_UUID, TEST_TIMELINE_UUID, {
+                    text: 'no orientation supplied',
+                    orientation: missing
+                });
+
+                expect(mockTimelineRecordTask.create_timeline_record.mock.calls.at(-1)[0]).not.toHaveProperty('orientation');
+                expect(mockTimelineRecordTask.update_timeline_record.mock.calls.at(-1)[0]).not.toHaveProperty('orientation');
+            }
+        });
+
+        test('returns 400 for any other orientation and saves nothing', async () => {
+            for (const bad of ['diagonal', 'Horizontal', ' vertical', 42, true, ['vertical']]) {
+                const created = await TIMELINES_MODEL.create_timeline_record(TEST_EXHIBIT_UUID, {
+                    internal_name: 'Test Timeline',
+                    orientation: bad
+                });
+                const updated = await TIMELINES_MODEL.update_timeline_record(TEST_EXHIBIT_UUID, TEST_TIMELINE_UUID, {
+                    orientation: bad
+                });
+
+                expect(created.status).toBe(400);
+                expect(created.message).toBe('Timeline orientation must be vertical or horizontal');
+                expect(updated.status).toBe(400);
+                expect(updated.message).toBe('Timeline orientation must be vertical or horizontal');
+            }
+
+            expect(mockTimelineRecordTask.create_timeline_record).not.toHaveBeenCalled();
+            expect(mockTimelineRecordTask.update_timeline_record).not.toHaveBeenCalled();
+        });
+    });
+
     describe('update_timeline_record on a published timeline', () => {
 
         const save = (data) => TIMELINES_MODEL.update_timeline_record(

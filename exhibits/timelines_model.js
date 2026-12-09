@@ -57,6 +57,25 @@ const helper_task = new HELPER();
 const timeline_record_task = new EXHIBIT_TIMELINE_RECORD_TASKS(DB, TABLES);
 const exhibit_tasks = new EXHIBIT_RECORD_TASKS(DB, TABLES);
 
+const ALLOWED_ORIENTATIONS = ['vertical', 'horizontal'];
+
+const validate_orientation = (data) => {
+
+    if (data.orientation === undefined || data.orientation === null || data.orientation === '') {
+        delete data.orientation;
+        return null;
+    }
+
+    if (!ALLOWED_ORIENTATIONS.includes(data.orientation)) {
+        return build_response(
+            CONSTANTS.STATUS_CODES.BAD_REQUEST,
+            'Timeline orientation must be vertical or horizontal'
+        );
+    }
+
+    return null;
+};
+
 const handle_timeline_republish = async (is_member_of_exhibit, timeline_id) => {
 
     try {
@@ -177,6 +196,12 @@ exports.create_timeline_record = async (is_member_of_exhibit, data) => {
             return internal_name_error;
         }
 
+        const orientation_error = validate_orientation(data);
+
+        if (orientation_error !== null) {
+            return orientation_error;
+        }
+
         // The former ajv create schema only re-checked is_member_of_exhibit,
         // injected above from the already-validated route param — provably
         // unreachable as a guard — so it was removed.
@@ -259,6 +284,12 @@ exports.update_timeline_record = async (is_member_of_exhibit, timeline_id, data)
 
         if (internal_name_error !== null) {
             return internal_name_error;
+        }
+
+        const orientation_error = validate_orientation(data);
+
+        if (orientation_error !== null) {
+            return orientation_error;
         }
 
         // The former ajv update schema only re-checked the two identity fields

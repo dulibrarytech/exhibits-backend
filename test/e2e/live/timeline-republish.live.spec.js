@@ -87,15 +87,18 @@ test.describe('Published timeline edits (live)', () => {
 
         await test.step('settings', async () => {
             const as_published = await indexed_timeline(request);
+            expect(as_published.orientation).toBe('vertical');
 
             const res = await put(request, '', {
                 text: `<p>timeline-changed-${stamp}</p>`,
+                orientation: 'horizontal',
                 styles: {}
             });
 
             expect(res.status()).toBe(201);
             await expect.poll(async () => (await indexed_timeline(request))?.text ?? '', { timeout: 15_000 })
                 .toContain(`timeline-changed-${stamp}`);
+            expect((await indexed_timeline(request)).orientation).toBe('horizontal');
             expect((await indexed_timeline(request)).items).toEqual(as_published.items);
             expect(await indexed_timeline(request, other_timeline_uuid)).toEqual(other_as_published);
         });

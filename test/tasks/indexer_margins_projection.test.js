@@ -79,3 +79,13 @@ describe('item index constructor projects per-record title (grid/timeline items,
         expect(timeline.title).toBeUndefined();
     });
 });
+
+describe('timeline index constructor projects orientation', () => {
+
+    test('carries the stored orientation into the timeline doc', () => {
+        for (const orientation of ['vertical', 'horizontal']) {
+            const doc = construct_timeline_index_record(base({ orientation, items: [] }));
+            expect(doc.orientation).toBe(orientation);
+        }
+    });
+});

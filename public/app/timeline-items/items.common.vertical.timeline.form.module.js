@@ -62,6 +62,7 @@ const itemsCommonVerticalTimelineFormModule = (function () {
             }
 
             timeline.internal_name = internal_name_value;
+            timeline.orientation = get_element_value('#timeline-orientation');
 
             // Collect the selected style preset (radio "swatch chooser"); None → null.
             timeline.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
