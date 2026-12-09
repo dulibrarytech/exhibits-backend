@@ -270,6 +270,39 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await expect(page.locator('#content-block-button')).toBeHidden();
         });
 
+        test('switches tabs at once, with no fade', async ({ page }) => {
+            await open_grid_page(page);
+            await page.click('#add-grid-item-btn');
+            await expect(modal(page)).toBeVisible();
+
+            const switches = await page.evaluate(() => [
+                ['text', '#grid-item-form'],
+                ['media', '#grid-item-form'],
+                ['content-block', '#content-type'],
+                ['text', '#grid-item-form'],
+            ].map(([kind, content]) => {
+                document.querySelector(`#grid-item-tab-${kind}`).click();
+                const pane = document.querySelector(`#grid-item-pane-${kind}`);
+                return {
+                    kind,
+                    active: pane.classList.contains('active'),
+                    opacity: getComputedStyle(pane).opacity,
+                    shown: Array.from(document.querySelectorAll('#grid-item-tab-content > .tab-pane'))
+                        .filter(other => getComputedStyle(other).display !== 'none')
+                        .map(other => other.id),
+                    has_content: pane.querySelector(content) !== null,
+                };
+            }));
+
+            expect(switches).toEqual(['text', 'media', 'content-block', 'text'].map(kind => ({
+                kind,
+                active: true,
+                opacity: '1',
+                shown: [`grid-item-pane-${kind}`],
+                has_content: true,
+            })));
+        });
+
         test('saves a text item, closes, and redraws the list', async ({ page }) => {
             const { state, items } = await open_grid_page(page);
 

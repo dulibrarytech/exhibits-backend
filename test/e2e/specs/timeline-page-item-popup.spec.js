@@ -141,6 +141,34 @@ test.describe('Timeline page — item pop-up (item.modal.module)', () => {
             await expect(page.locator('#item-text-input-label .badge-required')).toHaveCount(0);
         });
 
+        test('switches tabs at once, with no fade', async ({ page }) => {
+            await open_timeline_page(page);
+            await page.click('#add-timeline-item-btn');
+            await expect(modal(page)).toBeVisible();
+
+            const switches = await page.evaluate(() => ['text', 'media', 'text'].map(kind => {
+                document.querySelector(`#timeline-item-tab-${kind}`).click();
+                const pane = document.querySelector(`#timeline-item-pane-${kind}`);
+                return {
+                    kind,
+                    active: pane.classList.contains('active'),
+                    opacity: getComputedStyle(pane).opacity,
+                    shown: Array.from(document.querySelectorAll('#timeline-item-tab-content > .tab-pane'))
+                        .filter(other => getComputedStyle(other).display !== 'none')
+                        .map(other => other.id),
+                    has_form: pane.querySelector('#timeline-item-form') !== null,
+                };
+            }));
+
+            expect(switches).toEqual(['text', 'media', 'text'].map(kind => ({
+                kind,
+                active: true,
+                opacity: '1',
+                shown: [`timeline-item-pane-${kind}`],
+                has_form: true,
+            })));
+        });
+
         test('saves a text item, closes, and redraws the list', async ({ page }) => {
             const { state, items } = await open_timeline_page(page);
 
