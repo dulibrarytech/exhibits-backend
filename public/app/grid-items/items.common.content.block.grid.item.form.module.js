@@ -38,7 +38,8 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
     const STYLE_KEY_LABELS = {
         'accent1': 'Accent Style 1',
         'accent2': 'Accent Style 2',
-        'accent3': 'Accent Style 3'
+        'accent3': 'Accent Style 3',
+        'accent4': 'Accent Style 4'
     };
 
     /**

@@ -34,6 +34,7 @@ const STYLE_SECTIONS = [
     'heading3',
     'accent2',
     'accent3',
+    'accent4',
     'item2',
     'item3',
     'item4',

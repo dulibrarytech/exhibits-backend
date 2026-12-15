@@ -41,6 +41,7 @@ const exhibitsStylesModule = (function () {
         'subheading3',
         'accent2',
         'accent3',
+        'accent4',
         'item2',
         'item3',
         'item4',
@@ -76,6 +77,7 @@ const exhibitsStylesModule = (function () {
         subheading3: 'Subheading Style 2',
         accent2: 'Accent Style 2',
         accent3: 'Accent Style 3',
+        accent4: 'Accent Style 4',
         item2: 'Item Style 2',
         item3: 'Item Style 3',
         item4: 'Item Style 4'

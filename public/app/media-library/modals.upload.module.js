@@ -374,7 +374,7 @@ const mediaModalsModule = (function() {
 
         let alt_text_html = '<div class="col-md-6 mb-3">' +
             '<label class="form-label" for="file-alt-text-' + index + '">Alt Text <span class="badge badge-required">Required</span></label>' +
-            '<input type="text" class="form-control file-alt-text" id="file-alt-text-' + index + '" name="alt_text" placeholder="Describe the image for screen readers" required aria-required="true">' +
+            '<input type="text" class="form-control file-alt-text" id="file-alt-text-' + index + '" name="alt_text" placeholder="Describe the item\'s preview image" required aria-required="true">' +
             '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
             '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +
             '</div>';
