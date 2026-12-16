@@ -60,6 +60,13 @@ function build_form() {
             <span id="item-title-input-label">Title</span>
             <input type="text" id="item-title-input" />
             <span id="is-required-text">${REQUIRED_LABEL}</span>
+            <div id="item-text-align-field" hidden>
+                <select id="item-text-align">
+                    <option value="left" selected>Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                </select>
+            </div>
             <input type="text" id="item-text-input" />
             <div id="is-media-only-description" style="display: none">
                 <input type="text" id="item-description-input" />
@@ -114,6 +121,11 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
             html: (selector, markup) => {
                 const el = document.querySelector(selector);
                 if (el) el.innerHTML = markup;
+            },
+            get_value: (selector) => document.querySelector(selector)?.value ?? '',
+            set_value: (selector, value) => {
+                const el = document.querySelector(selector);
+                if (el) el.value = value;
             },
             set_alert: vi.fn(),
             set_field_error: vi.fn(),
@@ -197,6 +209,16 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
             expect(display_of('#is-media-only-caption')).toBe('none');
         });
 
+        it('offers the text alignment for a text item only', () => {
+            const field = document.querySelector('#item-text-align-field');
+
+            form.prepare('text');
+            expect(field.hidden).toBe(false);
+
+            form.prepare('media');
+            expect(field.hidden).toBe(true);
+        });
+
         it('changes nothing for a kind it does not know', () => {
             form.prepare('content_block');
 
@@ -244,6 +266,14 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
             expect(on_change).toHaveBeenCalledTimes(1);
         });
 
+        it('shows the saved text alignment, or Left when none was saved', () => {
+            form.fill({ title: 'Plain', text: 'Body', text_alignment: 'right' }, 'text');
+            expect(value_of('#item-text-align')).toBe('right');
+
+            form.fill({ title: 'Plain', text: 'Body', text_alignment: null }, 'text');
+            expect(value_of('#item-text-align')).toBe('left');
+        });
+
         it('keeps the form defaults when the record has no layout or width', () => {
             form.fill({ title: 'Plain', text: 'Body' }, 'text');
 
@@ -281,6 +311,14 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
             expect(checked_value('layout')).toBe('media_top');
             expect(checked_value('media_width')).toBe('50');
             expect(document.querySelector('#embed-item').checked).toBe(false);
+        });
+
+        it('puts the text alignment back to Left', () => {
+            form.fill({ title: 'Plain', text: 'Body', text_alignment: 'center' }, 'text');
+
+            form.reset();
+
+            expect(value_of('#item-text-align')).toBe('left');
         });
 
         it('leaves the media where it is linked', () => {
@@ -362,9 +400,17 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
                 layout: 'media_top',
                 media_width: '50',
                 is_embedded: 0,
+                text_alignment: 'left',
             });
             expect(item).not.toHaveProperty('media_uuid');
             expect(item).not.toHaveProperty('caption');
+        });
+
+        it('leaves the text alignment out of a media item, even after one was picked for a text item', () => {
+            document.querySelector('#item-text-align').value = 'center';
+            document.querySelector('#item-media-uuid').value = 'media-1';
+
+            expect(form.collect('media')).not.toHaveProperty('text_alignment');
         });
 
         it('allows a media item with no text', () => {
@@ -399,7 +445,9 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
         });
 
         it('reads back what fill wrote for a text item', () => {
-            form.fill({ title: 'A title', text: '<p>Body</p>', layout: 'media_bottom', media_width: 100 }, 'text');
+            form.fill({
+                title: 'A title', text: '<p>Body</p>', layout: 'media_bottom', media_width: 100, text_alignment: 'center',
+            }, 'text');
 
             expect(form.collect('text')).toMatchObject({
                 title: 'A title',
@@ -407,6 +455,7 @@ describe('itemsCommonGridItemFormModule by item kind', () => {
                 item_type: 'text',
                 layout: 'media_bottom',
                 media_width: '100',
+                text_alignment: 'center',
             });
         });
     });

@@ -32,7 +32,7 @@ const GRID_CREATE_FIELDS = [
 const GRID_ITEM_CREATE_FIELDS = [
     'uuid', 'is_member_of_grid', 'is_member_of_exhibit',
     'thumbnail', 'thumbnail_media_uuid', 'title', 'caption', 'item_type', 'url',
-    'mime_type', 'media', 'media_uuid', 'text', 'wrap_text', 'description',
+    'mime_type', 'media', 'media_uuid', 'text', 'text_alignment', 'wrap_text', 'description',
     'type', 'layout', 'media_width', 'media_padding', 'alt_text', 'attribution', 'size',
     'is_alt_text_decorative', 'pdf_open_to_page', 'item_subjects', 'styles', 'content_type',
     'order', 'date', 'is_repo_item', 'is_kaltura_item', 'is_embedded', 'transparent',
@@ -1095,7 +1095,7 @@ const Exhibit_grid_record_tasks = class extends Base_tasks {
 
         const UPDATABLE_FIELDS = [
             'thumbnail', 'thumbnail_media_uuid', 'title', 'caption', 'transparent', 'content_type',
-            'item_type', 'mime_type', 'media', 'media_uuid', 'text', 'wrap_text', 'size',
+            'item_type', 'mime_type', 'media', 'media_uuid', 'text', 'text_alignment', 'wrap_text', 'size',
             'description', 'type', 'layout', 'media_width', 'media_padding', 'alt_text',
             'is_alt_text_decorative', 'pdf_open_to_page', 'item_subjects', 'styles',
             'order', 'date', 'is_repo_item', 'is_kaltura_item', 'is_embedded', 'attribution',

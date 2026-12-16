@@ -142,6 +142,7 @@ describe('itemsCommonGridItemFormModule', () => {
         // alongside the existing set_alert summary, so the form-fields
         // method can wire aria-invalid + aria-describedby. Stub all three.
         globalThis.domModule = {
+            get_value: (selector) => document.querySelector(selector)?.value ?? '',
             set_alert: vi.fn(),
             set_field_error: vi.fn(),
             clear_field_error: vi.fn(),

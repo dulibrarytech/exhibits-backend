@@ -44,7 +44,7 @@ function listed_items() {
 function item_records(overrides = {}) {
     return {
         [TEXT_ITEM]: gridItemRecordFixture({
-            uuid: TEXT_ITEM, title: 'A text item', text: 'Saved body', is_locked: 1, locked_by_user: 1,
+            uuid: TEXT_ITEM, title: 'A text item', text: 'Saved body', text_alignment: 'center', is_locked: 1, locked_by_user: 1,
             ...MEMBERSHIP, ...(overrides[TEXT_ITEM] || {}),
         }),
         [QUOTE_ITEM]: gridItemRecordFixture({
@@ -256,6 +256,31 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await expect(page.locator('#is-required-text .badge-required')).toBeVisible();
         });
 
+        test('only the Text tab has the text alignment, level with Exhibit Text and in view', async ({ page }) => {
+            await page.setViewportSize({ width: 1100, height: 728 });
+            await open_grid_page(page);
+            await page.click('#add-grid-item-btn');
+            await expect(page.locator('#item-text-input')).toBeVisible();
+            const alignment = page.locator('#item-text-align');
+            await expect(alignment).toBeHidden();
+
+            await page.click('#grid-item-tab-text');
+
+            await expect(modal(page).getByLabel('Text Alignment')).toHaveValue('left');
+            await expect(alignment).toBeInViewport({ ratio: 1 });
+
+            const choices = (selector) => page.locator(`${selector} option`)
+                .evaluateAll(options => options.map(option => [option.value, option.text]));
+            expect(await choices('#item-text-align')).toEqual(await choices('#text-align'));
+
+            const label = await page.locator('#is-required-text').boundingBox();
+            const placed = await alignment.boundingBox();
+            const editor = await page.locator('#item-text-input').boundingBox();
+            expect(Math.abs((placed.y + placed.height / 2) - (label.y + label.height / 2))).toBeLessThanOrEqual(2);
+            expect(Math.abs((placed.x + placed.width) - (editor.x + editor.width))).toBeLessThanOrEqual(2);
+            expect(placed.y + placed.height).toBeLessThan(editor.y);
+        });
+
         test('the Content block tab shows the content block form', async ({ page }) => {
             await open_grid_page(page);
             await page.click('#add-grid-item-btn');
@@ -309,6 +334,7 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await page.click('#add-grid-item-btn');
             await page.click('#grid-item-tab-text');
             await page.fill('#item-title-input .ql-editor', 'New text item');
+            await page.selectOption('#item-text-align', 'center');
             await page.fill('#item-text-input .ql-editor', 'New body');
 
             items.push(gridItemFixture({ uuid: NEW_ITEM, order: 3, title: 'New text item', item_type: 'text', ...MEMBERSHIP }));
@@ -321,6 +347,7 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
                 layout: 'text_only',
                 media_width: '50',
                 is_embedded: 0,
+                text_alignment: 'center',
             });
             expect(state.lastCreatePayload.text).toContain('New body');
             expect(state.lastCreatePayload.title).toContain('New text item');
@@ -390,6 +417,7 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
                 mime_type: 'image/jpeg',
                 layout: 'media_top',
             });
+            expect(state.lastCreatePayload).not.toHaveProperty('text_alignment');
             await expect(modal(page)).toBeHidden();
         });
 
@@ -458,6 +486,7 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await expect(page.locator('#grid-item-modal-label')).toHaveText('Edit grid item');
             await expect(page.locator('#item-title-input .ql-editor')).toHaveText('A text item');
             await expect(page.locator('#item-text-input .ql-editor')).toHaveText('Saved body');
+            await expect(page.locator('#item-text-align')).toHaveValue('center');
             await expect(page.locator('#grid-item-tab-text')).toHaveAttribute('aria-selected', 'true');
             await expect(page.locator('#grid-item-tab-text')).toBeVisible();
             await expect(page.locator('#grid-item-tab-media')).toBeDisabled();
@@ -474,12 +503,13 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
 
             await open_row_action(page, TEXT_ITEM, 'edit-item');
             await page.fill('#item-text-input .ql-editor', 'Changed body');
+            await page.selectOption('#item-text-align', 'right');
 
             items[0].title = 'A changed text item';
             await page.click('#grid-item-save-btn');
 
             await expect.poll(() => state.updateCount).toBe(1);
-            expect(state.lastUpdatePayload).toMatchObject({ item_type: 'text', is_published: 'false' });
+            expect(state.lastUpdatePayload).toMatchObject({ item_type: 'text', is_published: 'false', text_alignment: 'right' });
             expect(state.lastUpdatePayload.text).toContain('Changed body');
 
             await expect(modal(page)).toBeHidden();
@@ -631,6 +661,7 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await page.click('#grid-item-tab-text');
             await expect(page.locator('#item-text-input .ql-editor')).toHaveText('');
             await expect(page.locator('#item-title-input .ql-editor')).toHaveText('');
+            await expect(page.locator('#item-text-align')).toHaveValue('left');
         });
     });
 
@@ -688,6 +719,8 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await expect(modal(page)).toBeVisible();
             expect(state.getTypes).toEqual(['details']);
             await expect(page.locator('#grid-item-modal-label')).toHaveText('Grid item details');
+            await expect(page.locator('#item-text-align')).toHaveValue('center');
+            await expect(page.locator('#item-text-align')).toBeDisabled();
             await expect(page.locator('#grid-item-modal-published-note')).toBeHidden();
         });
     });

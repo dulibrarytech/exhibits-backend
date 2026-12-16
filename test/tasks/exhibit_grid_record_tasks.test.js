@@ -267,7 +267,7 @@ describe('Exhibit_grid_record_tasks', () => {
                 expect(data.type).toBe('item');
             });
 
-            test('does not default margins/text_alignment (grid item table does not carry them)', () => {
+            test('does not default margins/text_alignment', () => {
                 const data = {};
                 gridTasks._set_grid_item_defaults(data);
                 expect(data.margins).toBeUndefined();
@@ -984,20 +984,56 @@ describe('Exhibit_grid_record_tasks', () => {
         });
     });
 
+    const gridItemUUID = '770e8400-e29b-41d4-a716-446655440009';
+
+    const capture_insert = () => {
+        const trx_query = createMockQuery();
+        trx_query.timeout.mockResolvedValue([1]);
+        trx_query.first.mockResolvedValue({ id: 1, uuid: gridItemUUID });
+        const trx = jest.fn(() => trx_query);
+        trx.fn = { now: jest.fn(() => 'NOW()') };
+        mockDB.transaction = jest.fn(async (callback) => callback(trx));
+
+        return trx_query;
+    };
+
+    describe('grid item text alignment', () => {
+
+        const identity = {
+            uuid: gridItemUUID,
+            is_member_of_grid: gridUUID,
+            is_member_of_exhibit: exhibitUUID
+        };
+
+        test('is saved with a new item', async () => {
+            const trx_query = capture_insert();
+
+            await gridTasks.create_grid_item_record({ ...identity, item_type: 'text', text_alignment: 'center' });
+
+            expect(trx_query.insert).toHaveBeenCalledWith(expect.objectContaining({ text_alignment: 'center' }));
+        });
+
+        test('is left out of a new item that has none', async () => {
+            const trx_query = capture_insert();
+
+            await gridTasks.create_grid_item_record({ ...identity, item_type: 'image' });
+
+            expect(trx_query.insert.mock.calls[0][0]).not.toHaveProperty('text_alignment');
+        });
+
+        test('is saved with a changed item', async () => {
+            mockQuery.timeout
+                .mockResolvedValueOnce({ id: 1, uuid: gridItemUUID, is_deleted: 0, is_locked: 0, locked_by_user: 0 })
+                .mockResolvedValueOnce(1);
+
+            await gridTasks.update_grid_item_record({ ...identity, text_alignment: 'right' });
+
+            expect(mockQuery.update).toHaveBeenCalledWith({ text_alignment: 'right' });
+        });
+    });
+
     describe('editor names', () => {
         const name = 'Ada Lovelace';
-        const gridItemUUID = '770e8400-e29b-41d4-a716-446655440009';
-
-        const capture_insert = () => {
-            const trx_query = createMockQuery();
-            trx_query.timeout.mockResolvedValue([1]);
-            trx_query.first.mockResolvedValue({ id: 1, uuid: gridItemUUID });
-            const trx = jest.fn(() => trx_query);
-            trx.fn = { now: jest.fn(() => 'NOW()') };
-            mockDB.transaction = jest.fn(async (callback) => callback(trx));
-
-            return trx_query;
-        };
 
         test('a new grid item keeps the name of the person who added it', async () => {
             const trx_query = capture_insert();

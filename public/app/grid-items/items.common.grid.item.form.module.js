@@ -71,10 +71,16 @@ const itemsCommonGridItemFormModule = (function () {
             });
         });
 
+        domModule.set_value('#item-text-align', 'left');
         domModule.clear_field_error('#item-text-input', 'item-text-input-error');
     };
 
     obj.prepare = function (kind, options = {}) {
+
+        const text_align_field = document.querySelector('#item-text-align-field');
+        if (text_align_field) {
+            text_align_field.hidden = kind !== 'text';
+        }
 
         if (kind === 'text') {
             domModule.html('#is-required-text', 'Exhibit Text <span class="badge badge-required">Required</span>');
@@ -109,6 +115,8 @@ const itemsCommonGridItemFormModule = (function () {
         }
 
         itemMediaFieldsModule.fill(record, kind);
+
+        domModule.set_value('#item-text-align', record.text_alignment ?? 'left');
 
         if (record.layout) {
             check_first_radio(document.getElementsByName('layout'), value => value === record.layout);
@@ -147,6 +155,10 @@ const itemsCommonGridItemFormModule = (function () {
             // Get layout radio button selections
             item.layout = helperModule.get_checked_radio_button(document.getElementsByName('layout'));
             item.media_width = helperModule.get_checked_radio_button(document.getElementsByName('media_width'));
+
+            if (kind === 'text') {
+                item.text_alignment = domModule.get_value('#item-text-align');
+            }
 
             return true;
         });

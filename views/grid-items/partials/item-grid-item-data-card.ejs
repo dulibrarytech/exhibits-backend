@@ -32,9 +32,18 @@
             <div class="col-12 col-md-12">
                 <div class="row form-group">
                     <div class="col-12">
-                        <div class="form-text text-muted" style="font-size: 17px"><span id="is-required-text">Exhibit Text
+                        <div class="form-text text-muted d-flex flex-wrap justify-content-between align-items-baseline" style="font-size: 17px"><span id="is-required-text">Exhibit Text
                             <span class="badge badge-required">Required</span></span>
-                            
+                            <div id="item-text-align-field" hidden>
+                                <label for="item-text-align" class="mb-0 mr-2">Text Alignment</label>
+                                <select class="form-control form-control-sm d-inline-block w-auto mb-1"
+                                        id="item-text-align"
+                                        name="item_text_align">
+                                    <option value="left" selected>Left</option>
+                                    <option value="center">Center</option>
+                                    <option value="right">Right</option>
+                                </select>
+                            </div>
                         </div>
                         <% if (_is_details) { %>
                         <div id="item-text-input" aria-labelledby="is-required-text" class="rte-readonly"></div>

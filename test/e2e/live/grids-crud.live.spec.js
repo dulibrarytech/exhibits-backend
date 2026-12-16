@@ -156,6 +156,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         await expect(page.locator('#grid-item-modal')).toBeVisible();
         await page.click('#grid-item-tab-text');
         await page.fill('#item-text-input .ql-editor', marker);
+        await page.selectOption('#item-text-align', 'center');
 
         const create_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());
@@ -178,6 +179,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         );
         expect(check.status).toBe(200);
         expect(check.body).toContain(marker);
+        expect(JSON.parse(check.body).data.text_alignment).toBe('center');
     });
 
     test('creates a content block in the pop-up, checked by the server', async ({ page, request }) => {
@@ -486,6 +488,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
             await expect(page.locator('#grid-item-save-btn')).toBeVisible();
 
             await page.fill('#item-text-input .ql-editor', changed);
+            await page.selectOption('#item-text-align', 'right');
             await page.click('#grid-item-save-btn');
             await expect(page.locator('#grid-item-modal')).toBeHidden();
 
@@ -495,6 +498,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
 
             expect(after).not.toContain(original);
             expect(after).toContain(sibling);
+            expect(JSON.parse(after).source.items.find((item) => item.uuid === item_uuid).text_alignment).toBe('right');
 
         } finally {
             await apiSuppressExhibit(request, exhibit_uuid);
