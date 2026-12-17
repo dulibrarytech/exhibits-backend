@@ -43,6 +43,7 @@ function build_form() {
             <label class="item-style-option"><input type="radio" name="styles" id="item-style-item1" value="item1"> Item Style 1</label>
             <label class="item-style-option"><input type="radio" name="styles" id="item-style-item2" value="item2"> Item Style 2</label>
             <label class="item-style-option"><input type="radio" name="styles" id="item-style-item3" value="item3"> Item Style 3</label>
+            <label class="item-style-option"><input type="radio" name="styles" id="item-style-item4" value="item4"> Item Style 4</label>
         </div>
     `;
 }

@@ -549,6 +549,7 @@ const exhibitsModule = (function () {
         toggle.style.fontSize = '1.25rem';
         toggle.style.lineHeight = '1';
         toggle.style.background = 'none';
+        toggle.style["anchor-name"] = `--${uuid}-actions`;
         toggle.setAttribute('data-toggle', 'dropdown');
         toggle.setAttribute('data-bs-toggle', 'dropdown');
         toggle.setAttribute('aria-haspopup', 'true');
@@ -565,6 +566,7 @@ const exhibitsModule = (function () {
 
         const menu = document.createElement('div');
         menu.className = 'dropdown-menu exhibit-actions-menu';
+        menu.style["position-anchor"] = `--${uuid}-actions`;
         menu.setAttribute('aria-label', `Actions menu for ${display_title}`);
 
         if (is_published === 1) {

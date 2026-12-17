@@ -38,7 +38,8 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
     const STYLE_KEY_LABELS = {
         'accent1': 'Accent Style 1',
         'accent2': 'Accent Style 2',
-        'accent3': 'Accent Style 3'
+        'accent3': 'Accent Style 3',
+        'accent4': 'Accent Style 4'
     };
 
     /**
@@ -288,6 +289,12 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
 
             // Collect the selected style preset (radio "swatch chooser"); None → null.
             item_content_block.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
+
+            // Validate required heading type
+            if (!item_content_block.styles || item_content_block.styles.length === 0) {
+                show_error('Please select accent style', '#item-style-options');
+                return false;
+            }
 
             return item_content_block;
 

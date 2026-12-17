@@ -200,6 +200,7 @@ const kalturaModalsModule = (function() {
         const type_icon = get_item_type_icon(normalized_type);
         const type_label = get_item_type_label(normalized_type);
         const thumbnail_url = media_data.thumbnail || '';
+        const alt_text = media_data.alt_text || '';
 
         let html = '';
 
@@ -250,11 +251,21 @@ const kalturaModalsModule = (function() {
 
         // Name field (required) - pre-populated from Kaltura title
         html += '<div class="row">';
-        html += '<div class="col-12 mb-3">';
+        html += '<div class="col-6 mb-3">';
         html += '<label class="form-label">Name <span class="badge badge-required">Required</span></label>';
         html += '<input type="text" class="form-control kaltura-name" name="name" value="' + title + '" required>';
         html += '<div class="invalid-feedback">Name is required</div>';
-        html += '</div></div>';
+        html += '</div>';
+
+        let alt_text_html = '<div class="col-md-6 mb-3">' +
+            '<label class="form-label" for="edit-file-alt-text">Alt Text <span class="badge badge-required">Required</span></label>' +
+            '<input type="text" class="form-control" id="kaltura-alt-text" name="alt_text" value="' + escape_html(alt_text || '') + '" placeholder="Describe the item\'s preview image" required aria-required="true">' +
+            '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
+            '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +
+            '</div>';
+
+        html += alt_text_html;
+        html += '</div>';
 
         // Description field - pre-populated from Kaltura description; required
         // (matches the upload/repo/edit forms).
@@ -306,6 +317,9 @@ const kalturaModalsModule = (function() {
         html += '<button type="button" class="btn btn-primary btn-save-kaltura-item">';
         html += '<i class="fa fa-save" style="margin-right: 6px;" aria-hidden="true"></i>Save';
         html += '</button>';
+        html += '<button type="button" class="btn btn-outline-secondary btn-cancel-kaltura-item" style="margin-left: 6px;">';
+        html += '<i class="fa fa-times" style="margin-right: 6px;" aria-hidden="true"></i>Cancel';
+        html += '</button>';
         html += '</div></div>';
 
         html += '</form>';
@@ -347,9 +361,9 @@ const kalturaModalsModule = (function() {
                 subjects_valid = repoSubjectsModule.validate_required_fields(card);
             }
 
-            if (!form.checkValidity() || !subjects_valid) {
-                return;
-            }
+            // if (!form.checkValidity() || !subjects_valid) {
+            //     return;
+            // }
 
             // Collect form data
             const name = form.querySelector('.kaltura-name')?.value?.trim() || '';
@@ -360,6 +374,7 @@ const kalturaModalsModule = (function() {
             const media_width = form.querySelector('.kaltura-media-width')?.value || '';
             const media_height = form.querySelector('.kaltura-media-height')?.value || '';
             const ms_duration = form.querySelector('.kaltura-ms-duration')?.value || '';
+            const alt_text = form.querySelector('#kaltura-alt-text')?.value || '';
 
             // Derive media_type from MIME type (sole source of truth)
             const media_type = derive_media_type_from_mime(mime_type);
@@ -413,7 +428,8 @@ const kalturaModalsModule = (function() {
                 ingest_method: 'kaltura',
                 media_width: media_width ? parseInt(media_width, 10) : null,
                 media_height: media_height ? parseInt(media_height, 10) : null,
-                media_duration: ms_duration ? (parseFloat(ms_duration) / 1000) : null
+                media_duration: ms_duration ? (parseFloat(ms_duration) / 1000) : null,
+                alt_text: alt_text,
             };
 
             // Make API request to create media record
@@ -680,6 +696,14 @@ const kalturaModalsModule = (function() {
         if (save_btn) {
             save_btn.addEventListener('click', function() {
                 handle_kaltura_save();
+            });
+        }
+
+        // Setup cancel handler
+        const cancel_btn = document.querySelector('.btn-cancel-kaltura-item');
+        if (cancel_btn) {
+            cancel_btn.addEventListener('click', function() {
+                close_kaltura_modal();
             });
         }
 

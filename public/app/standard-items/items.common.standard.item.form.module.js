@@ -215,15 +215,14 @@ const itemsCommonStandardItemFormModule = (function () {
      * @param {Object|null} media - Media object (null to hide)
      */
     function toggle_alt_text_display(media) {
-        const container = document.querySelector('#image-alt-text');
+        const container = document.querySelector('#item-alt-text');
         if (!container) return;
 
         const display_el = document.querySelector('#item-alt-text-display');
-        const is_image = (media?.media_type || '').toLowerCase() === 'image';
         const alt_text = (media?.alt_text || '').trim();
         const is_not_decorative = Number(media?.is_alt_text_decorative) === 0;
 
-        if (is_image && alt_text.length > 0 && is_not_decorative) {
+        if (alt_text.length > 0 && is_not_decorative) {
             if (display_el) display_el.value = alt_text;
             container.style.display = '';
         } else {
@@ -478,7 +477,8 @@ const itemsCommonStandardItemFormModule = (function () {
     const STYLE_KEY_LABELS = {
         'item1': 'Item Style 1',
         'item2': 'Item Style 2',
-        'item3': 'Item Style 3'
+        'item3': 'Item Style 3',
+        'item4': 'Item Style 4',
     };
 
     /**
@@ -764,6 +764,12 @@ const itemsCommonStandardItemFormModule = (function () {
 
             // Collect the selected style preset (radio "swatch chooser"); None → null.
             item.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
+
+            // Validate required heading type
+            if (!item.styles || item.styles.length === 0) {
+                showError('Please select item style', '#item-style-options');
+                return false;
+            }
 
             item.margins = getElementValue('#margins');
             item.text_alignment = getElementValue('#text-align');
