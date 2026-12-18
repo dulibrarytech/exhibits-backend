@@ -39,6 +39,7 @@ test.describe('Standard items CRUD (live)', () => {
         await expect(page.locator('#exhibit-title')).not.toBeEmpty();
 
         await page.fill('#item-text-input .ql-editor', marker);
+        await page.check('#item-style-item1');
 
         const create_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());

@@ -227,8 +227,11 @@ test.describe('RTE theme — the selected item style preset is mirrored on the e
         await page.goto(`${APP_PATH}/items/standard/text?exhibit_id=${EXHIBIT_UUID}`);
         await expect(page.locator('#item-styles-card')).toBeVisible();
 
-        /* add form: the first preset is checked by default and already mirrored */
-        await expect(page.locator('#item-style-item1')).toBeChecked();
+        await expect(page.locator('input[name="styles"]')).toHaveCount(3);
+        await expect(page.locator('input[name="styles"]:checked')).toHaveCount(0);
+        await expect.poll(() => inline_theme(page, 'item-text-input')).toEqual({ fontFamily: '', fontSize: '', color: '', backgroundColor: '' });
+
+        await page.check('#item-style-item1');
         await expect.poll(() => inline_theme(page, 'item-text-input')).toEqual({
             fontFamily: '"IBM Plex Mono"',
             fontSize: '19px',

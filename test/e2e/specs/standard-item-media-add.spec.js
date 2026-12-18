@@ -50,6 +50,7 @@ test.describe('Add standard media item form (items.add.standard.item.form.module
         const state = await stubStandardItemApi(page, { exhibitId: EXHIBIT_UUID });
 
         await page.goto(`${APP_PATH}/items/standard/media?exhibit_id=${EXHIBIT_UUID}`);
+        await page.check('#item-style-item1');
 
         await page.click('#save-item-btn');
 
@@ -83,6 +84,7 @@ test.describe('Add standard media item form (items.add.standard.item.form.module
         // handle_item_media_selected populates the four hidden inputs
         // synchronously inside the confirm callback.
         await expect(page.locator('#item-media-uuid')).toHaveValue('media-uuid-1');
+        await page.check('#item-style-item1');
 
         const postPromise = page.waitForRequest((req) => {
             const u = new URL(req.url());
@@ -129,6 +131,7 @@ test.describe('Add standard media item form (items.add.standard.item.form.module
 
         // "Remove Media Padding" checked → media_padding must be 0.
         await page.check('#media-padding');
+        await page.check('#item-style-item1');
 
         const postPromise = page.waitForRequest((req) => {
             const u = new URL(req.url());

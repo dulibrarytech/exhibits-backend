@@ -65,6 +65,8 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
      */
     async function fetch_and_populate_styles() {
 
+        helperModule.hide_item_style_options(style_target.container, style_target.card);
+
         const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
 
         if (!exhibit_id) {
@@ -154,6 +156,7 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
             // Show the styles card
             const card_el = document.querySelector(style_target.card);
             if (card_el) card_el.style.display = '';
+            helperModule.show_item_style_options(style_target.container, style_target.card);
 
         } catch (error) {
             console.error('Failed to fetch exhibit styles:', error.message);
@@ -230,6 +233,7 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
         CHECKED_FIELDS.forEach(selector => {
             domModule.clear_field_error(selector, selector.replace('#', '') + '-error');
         });
+        domModule.clear_field_error(style_target.container, style_target.container.replace('#', '') + '-error');
     };
 
     /**
@@ -322,6 +326,7 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
             CHECKED_FIELDS.forEach(s => {
                 domModule.clear_field_error(s, s.replace('#', '') + '-error');
             });
+            domModule.clear_field_error(style_target.container, style_target.container.replace('#', '') + '-error');
 
             item_content_block.content_type = get_element_value('#content-type');
 
@@ -399,12 +404,12 @@ const itemsCommonContentBlockGridItemFormModule = (function () {
                 item_content_block.is_published = published_el.value;
             }
 
-            // Collect the selected style preset (radio "swatch chooser"); None → null.
+            // Collect the selected style preset (radio "swatch chooser"); null when none is picked or offered.
             item_content_block.styles = helperModule.get_checked_radio_button(document.getElementsByName(style_target.name));
 
-            // Validate required heading type
-            if (!item_content_block.styles || item_content_block.styles.length === 0) {
-                show_error('Please select accent style', '#item-style-options');
+            // Validate required style, when there are styles to choose from
+            if ((!item_content_block.styles || item_content_block.styles.length === 0) && document.getElementsByName(style_target.name).length > 0) {
+                show_error('Please select accent style', style_target.container);
                 return false;
             }
 

@@ -101,9 +101,9 @@ describe('helperModule item style preset mirroring (bind/apply_item_style_theme)
     });
 
     it('applies the checked preset to every bound editor as soon as it is bound', () => {
+        document.getElementById('item-style-item1').checked = true;
         globalThis.helperModule.bind_item_style_theme(PRESETS, TEMPLATE, ['item-text-input']);
 
-        // the builder default-checks the first preset
         expect(globalThis.rteModule.set_theme).toHaveBeenLastCalledWith('item-text-input', {
             fontFamily: 'IBM Plex Mono', fontSize: '19px', color: '#303030',
         });
@@ -153,11 +153,9 @@ describe('helperModule item style preset mirroring (bind/apply_item_style_theme)
         expect(globalThis.rteModule.set_theme).toHaveBeenLastCalledWith('item-text-input',
             expect.objectContaining({ fontFamily: 'Courier New' }));
 
-        // unknown value → first preset, mirrored too
         globalThis.helperModule.check_item_style_option('nope');
-        expect(document.getElementById('item-style-item1').checked).toBe(true);
-        expect(globalThis.rteModule.set_theme).toHaveBeenLastCalledWith('item-text-input',
-            expect.objectContaining({ fontFamily: 'IBM Plex Mono' }));
+        expect(document.querySelector('input[name="styles"]:checked')).toBeNull();
+        expect(globalThis.rteModule.set_theme).toHaveBeenLastCalledWith('item-text-input', null);
     });
 
     it('does not bind on a page without the preset chooser (details pages)', () => {
@@ -365,13 +363,60 @@ describe('helperModule item style choices in a named group', () => {
         );
     });
 
-    it('builds each chooser as its own radio group with its first preset checked', () => {
+    describe('hiding and showing the style choices', () => {
+
+        beforeEach(() => {
+            document.body.innerHTML = `
+                <div id="item-styles-card">
+                    <div id="item-style-block"><div id="item-style-options"></div></div>
+                    <select id="margins"></select>
+                </div>
+                <div id="popup-card">
+                    <div id="popup-style-block"><div id="popup-style-options"></div></div>
+                </div>`;
+            globalThis.helperModule.build_item_style_swatch_options(
+                '#item-style-options', ['item1', 'item2'], {}, { item1: 'Item Style 1', item2: 'Item Style 2' },
+            );
+            globalThis.helperModule.build_item_style_swatch_options(
+                '#popup-style-options', ['accent1', 'accent2'], PRESETS, LABELS, 'popup_styles',
+            );
+        });
+
+        it('empties one chooser and hides its block, leaving the box and its other fields', () => {
+            document.getElementById('item-style-item1').checked = true;
+
+            globalThis.helperModule.hide_item_style_options('#item-style-options');
+
+            expect(document.querySelectorAll('#item-style-options input')).toHaveLength(0);
+            expect(document.getElementById('item-style-block').hidden).toBe(true);
+            expect(document.getElementById('item-styles-card').hidden).toBe(false);
+            expect(document.querySelectorAll('#popup-style-options input')).toHaveLength(2);
+        });
+
+        it('hides the whole box when it is named', () => {
+            globalThis.helperModule.hide_item_style_options('#popup-style-options', '#popup-card');
+
+            expect(document.getElementById('popup-style-block').hidden).toBe(true);
+            expect(document.getElementById('popup-card').hidden).toBe(true);
+        });
+
+        it('shows the block and the named box again', () => {
+            globalThis.helperModule.hide_item_style_options('#popup-style-options', '#popup-card');
+
+            globalThis.helperModule.show_item_style_options('#popup-style-options', '#popup-card');
+
+            expect(document.getElementById('popup-style-block').hidden).toBe(false);
+            expect(document.getElementById('popup-card').hidden).toBe(false);
+        });
+    });
+
+    it('builds each chooser as its own radio group with nothing checked', () => {
         const names = (selector) => Array.from(document.querySelectorAll(`${selector} input`)).map((radio) => radio.name);
 
         expect(names('#item-style-options')).toEqual(['styles', 'styles']);
         expect(names('#popup-style-options')).toEqual(['popup_styles', 'popup_styles']);
-        expect(checked_in('#item-style-options')).toBe('item1');
-        expect(checked_in('#popup-style-options')).toBe('accent1');
+        expect(checked_in('#item-style-options')).toBeNull();
+        expect(checked_in('#popup-style-options')).toBeNull();
     });
 
     it('checks a saved preset in the named group and leaves the other group alone', () => {
@@ -383,13 +428,13 @@ describe('helperModule item style choices in a named group', () => {
         expect(checked_in('#item-style-options')).toBe('item2');
     });
 
-    it('falls back to the first preset of the named group only', () => {
+    it('clears the named group only', () => {
         document.getElementById('item-style-item2').checked = true;
         document.getElementById('item-style-accent2').checked = true;
 
         globalThis.helperModule.check_item_style_option('', 'popup_styles');
 
-        expect(checked_in('#popup-style-options')).toBe('accent1');
+        expect(checked_in('#popup-style-options')).toBeNull();
         expect(checked_in('#item-style-options')).toBe('item2');
     });
 });

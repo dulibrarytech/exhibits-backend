@@ -937,11 +937,35 @@ const helperModule = (function () {
         });
     };
 
+    function set_item_style_options_hidden(container_selector, card_selector, hidden) {
+
+        const container = document.querySelector(container_selector);
+
+        if (container && container.parentElement) {
+            container.parentElement.hidden = hidden;
+        }
+
+        const card = card_selector ? document.querySelector(card_selector) : null;
+
+        if (card) {
+            card.hidden = hidden;
+        }
+    }
+
+    obj.hide_item_style_options = function (container_selector, card_selector = null) {
+        obj.build_item_style_swatch_options(container_selector, []);
+        set_item_style_options_hidden(container_selector, card_selector, true);
+    };
+
+    obj.show_item_style_options = function (container_selector, card_selector = null) {
+        set_item_style_options_hidden(container_selector, card_selector, false);
+    };
+
     /**
      * Checks the item-style radio matching the saved value. Empty/unknown
-     * values (legacy records saved before presets were required) fall back to
-     * the FIRST preset — the same default the builder applies; there is no
-     * "None" option. Replaces the old <select>.value assignment.
+     * values (legacy records saved before presets were required) leave the
+     * group with nothing checked; there is no "None" option. Replaces the old
+     * <select>.value assignment.
      * @param {string|null} value - saved style key (e.g. 'item1') or null
      */
     obj.check_item_style_option = function (value, group_name = 'styles') {
@@ -954,6 +978,10 @@ const helperModule = (function () {
 
         const target = value || '';
         let checked = false;
+
+        for (let i = 0; i < radios.length; i++) {
+            radios[i].checked = false;
+        }
 
         if (target) {
             for (let i = 0; i < radios.length; i++) {

@@ -186,6 +186,21 @@ describe('itemsCommonHeadingFormModule', () => {
             expect(result.styles).toBeNull();
         });
 
+        it('refuses to save and asks for a style when the exhibit has presets but none is picked', () => {
+            select_style('');
+
+            const result = globalThis.itemsCommonHeadingFormModule
+                .get_common_heading_form_fields();
+
+            expect(result).toBe(false);
+            expect(globalThis.domModule.set_alert).toHaveBeenCalledWith(
+                document.querySelector('#message'), 'danger', 'Please select heading style',
+            );
+            expect(globalThis.domModule.set_field_error).toHaveBeenCalledWith(
+                '#item-style-options', 'item-style-options-error', 'Please select heading style',
+            );
+        });
+
         it('returns false and alerts when an unexpected error is thrown', () => {
             /*
              * Heading Text is a plain textarea now, so the module no longer
@@ -218,12 +233,72 @@ describe('itemsCommonHeadingFormModule', () => {
             expect(document.querySelector('#item-style-heading2').checked).toBe(true);
         });
 
-        it('falls back to the first preset when the saved key has no matching option', () => {
+        it('clears the choice when the saved key has no matching option', () => {
             select_style('heading2');
 
             globalThis.itemsCommonHeadingFormModule.set_item_style('heading999');
 
-            expect(document.querySelector('#item-style-heading1').checked).toBe(true);
+            expect(document.querySelector('input[name="styles"]:checked')).toBeNull();
+        });
+    });
+
+    describe('fetch_and_populate_styles', () => {
+
+        const EXHIBIT_STYLES = {
+            heading1: { color: '#111111' },
+            heading2: { color: '#222222' },
+        };
+
+        const load = async (type) => {
+            globalThis.DOMPurify = require('dompurify')(window);
+            window.history.pushState({}, '', '/exhibits-dashboard/items/heading/edit?exhibit_id=exhibit-1');
+            globalThis.authModule = { get_user_token: () => 'secret-token' };
+            globalThis.endpointsModule = {
+                get_exhibits_endpoints: () => ({
+                    exhibits: { exhibit_records: { endpoints: { get: { endpoint: '/api/exhibits/:exhibit_id' } } } },
+                }),
+            };
+            globalThis.httpModule = {
+                req: vi.fn(async () => ({ status: 200, data: { data: { styles: { exhibit: EXHIBIT_STYLES } } } })),
+            };
+            await globalThis.itemsCommonHeadingFormModule.fetch_and_populate_styles(type);
+        };
+
+        beforeEach(() => {
+            const options = document.getElementById('item-style-options');
+            options.innerHTML = '';
+            const block = document.createElement('div');
+            block.id = 'item-style-block';
+            options.replaceWith(block);
+            block.appendChild(options);
+            const card = document.createElement('div');
+            card.id = 'item-styles-card';
+            block.replaceWith(card);
+            card.append(block, document.getElementById('margins'));
+        });
+
+        it('shows the heading choices for a heading', async () => {
+            await load('heading');
+
+            expect(Array.from(document.querySelectorAll('#item-style-options input')).map((radio) => radio.value))
+                .toEqual(['heading1', 'heading2']);
+            expect(document.getElementById('item-style-block').hidden).toBe(false);
+        });
+
+        it('drops the heading choices and hides them on a switch to subheading when the exhibit has no subheading styles', async () => {
+            await load('heading');
+            select_style('heading2');
+            set_value('#item-heading-type-input', 'subheading');
+
+            await load('subheading');
+
+            expect(document.querySelectorAll('#item-style-options input')).toHaveLength(0);
+            expect(document.getElementById('item-style-block').hidden).toBe(true);
+            expect(document.getElementById('margins').closest('[hidden]')).toBeNull();
+            expect(globalThis.itemsCommonHeadingFormModule.get_common_heading_form_fields()).toMatchObject({
+                type: 'subheading',
+                styles: null,
+            });
         });
     });
 

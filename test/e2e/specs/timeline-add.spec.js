@@ -94,6 +94,7 @@ test.describe('Add timeline form (items.add.vertical.timeline.form.module)', () 
         await page.fill('#timeline-text-input .ql-editor', 'My new timeline');
         await page.fill('#timeline-internal-name-input', 'Staff timeline label');
         await page.selectOption('#timeline-orientation', 'horizontal');
+        await page.check('#item-style-item1');
 
         const postPromise = page.waitForRequest((req) => {
             const u = new URL(req.url());
@@ -108,6 +109,7 @@ test.describe('Add timeline form (items.add.vertical.timeline.form.module)', () 
         expect(state.lastCreatePayload.text).toBe('<p>My new timeline</p>');
         expect(state.lastCreatePayload.internal_name).toBe('Staff timeline label');
         expect(state.lastCreatePayload.orientation).toBe('horizontal');
+        expect(state.lastCreatePayload.styles).toBe('item1');
 
         // Module redirects to /items/vertical-timeline/edit?... after
         // success. Use 'commit' to avoid CDN-stall flake on destination.

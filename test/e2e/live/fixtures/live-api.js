@@ -58,7 +58,14 @@ function exhibit_payload(title) {
         banner_template: '',
         page_layout: '',
         exhibit_template: 'vertical_scroll',
-        styles: {},
+        styles: {
+            exhibit: {
+                heading1: { backgroundColor: '#ffffff' },
+                subheading1: { backgroundColor: '#ffffff' },
+                accent1: { backgroundColor: '#ffffff' },
+                item1: { backgroundColor: '#ffffff' }
+            }
+        },
         created_by: 'pw-e2e-admin'
     };
 }
@@ -76,7 +83,7 @@ async function apiCreateItem(request, exhibit_id, text) {
         item_type: 'text',
         mime_type: '',
         text,
-        styles: {},
+        styles: 'item1',
         created_by: 'pw-e2e-admin'
     });
     return json.data;
@@ -96,7 +103,7 @@ async function apiCreateGrid(request, exhibit_id, text, columns = 4) {
         // Required staff-only label (same rule the Grid form enforces).
         internal_name: 'PW live grid internal name',
         text,
-        styles: {},
+        styles: 'item1',
         created_by: 'pw-e2e-admin'
     });
     return json.data;
@@ -130,7 +137,7 @@ async function apiCreateTimeline(request, exhibit_id, text) {
         // Required staff-only label (same rule the Timeline form enforces).
         internal_name: 'PW live timeline internal name',
         text,
-        styles: {},
+        styles: 'item1',
         created_by: 'pw-e2e-admin'
     });
     return json.data;

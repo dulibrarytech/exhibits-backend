@@ -62,6 +62,7 @@ test.describe('Edit heading form (items.edit.heading.form.module)', () => {
 
         await page.fill('#item-heading-text-input', 'Edited heading');
         await page.selectOption('#item-heading-type-input', 'subheading');
+        await page.check('#item-style-subheading1');
 
         const putPromise = page.waitForRequest((req) =>
             req.url().includes(`/api/v1/exhibits/${EXHIBIT_UUID}/headings/${HEADING_UUID}`)
@@ -75,6 +76,7 @@ test.describe('Edit heading form (items.edit.heading.form.module)', () => {
         // Heading Text is a plain textarea now — bare string, not <p>-wrapped.
         expect(state.lastUpdatePayload.text).toBe('Edited heading');
         expect(state.lastUpdatePayload.type).toBe('subheading');
+        expect(state.lastUpdatePayload.styles).toBe('subheading1');
 
         await expect(page.locator('#message .alert-success')).toBeVisible();
     });

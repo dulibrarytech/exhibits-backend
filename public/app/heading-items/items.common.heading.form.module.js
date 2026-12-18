@@ -83,11 +83,11 @@ const itemsCommonHeadingFormModule = (function () {
                 item_heading.is_published = published_el.value;
             }
 
-            // Collect the selected style preset (radio "swatch chooser"); None → null.
+            // Collect the selected style preset (radio "swatch chooser"); null when none is picked or offered.
             item_heading.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
 
-            // Validate required heading type
-            if (!item_heading.styles || item_heading.styles.length === 0) {
+            // Validate required style, when there are styles to choose from
+            if ((!item_heading.styles || item_heading.styles.length === 0) && document.getElementsByName('styles').length > 0) {
                 show_error('Please select heading style', '#item-style-options');
                 return false;
             }
@@ -146,6 +146,8 @@ const itemsCommonHeadingFormModule = (function () {
      * Shows the dropdown group only when at least one option is available.
      */
     obj.fetch_and_populate_styles = async (type) => {
+
+        helperModule.hide_item_style_options('#item-style-options');
 
         const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
 
@@ -233,6 +235,7 @@ const itemsCommonHeadingFormModule = (function () {
             // Show the styles card
             const card_el = document.querySelector('#item-styles-card');
             if (card_el) card_el.style.display = '';
+            helperModule.show_item_style_options('#item-style-options');
 
         } catch (error) {
             console.error('[heading-styles] Failed to fetch exhibit styles:', error.message);

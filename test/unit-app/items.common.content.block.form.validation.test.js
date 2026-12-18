@@ -48,7 +48,7 @@ function build_form(content_type) {
         <textarea id="quote-text-input"></textarea>
         <input type="text" id="quote-attribution-input" />
         <select id="is-published"><option value="0" selected>0</option></select>
-        <input type="radio" name="styles" value="accent1" />
+        <input type="radio" name="styles" value="accent1" checked />
     `;
     document.querySelector('#content-type').value = content_type;
 }
@@ -149,5 +149,26 @@ describe.each(MODULES)('$name — get_common_content_block_item_form_fields', ({
         set_value('#card-text-input', '<p>Body</p>');
 
         expect(read()).toMatchObject({ content_type: 'card', title: '<p>Heading</p>', text: '<p>Body</p>' });
+    });
+
+    test('a complete card with no style picked is refused while the exhibit offers styles', () => {
+        build_form('card');
+        set_value('#card-title-input', '<p>Heading</p>');
+        set_value('#card-text-input', '<p>Body</p>');
+        document.querySelector('input[name="styles"]').checked = false;
+
+        expect(read()).toBe(false);
+        expect(globalThis.domModule.set_alert).toHaveBeenCalledWith(
+            expect.anything(), 'danger', 'Please select accent style'
+        );
+    });
+
+    test('a complete card saves with no style when the exhibit has no accent styles', () => {
+        build_form('card');
+        set_value('#card-title-input', '<p>Heading</p>');
+        set_value('#card-text-input', '<p>Body</p>');
+        document.querySelector('input[name="styles"]').remove();
+
+        expect(read()).toMatchObject({ content_type: 'card', styles: null });
     });
 });

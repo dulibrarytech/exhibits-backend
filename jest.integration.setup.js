@@ -158,3 +158,5 @@ global.generateTestUser = (overrides = {}) => ({
     permissions: ['add_exhibit', 'update_exhibit', 'delete_exhibit', 'publish_exhibit'],
     ...overrides
 });
+
+require('./test/helpers/loopback_listen').install();

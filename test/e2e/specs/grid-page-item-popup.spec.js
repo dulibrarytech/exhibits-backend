@@ -49,7 +49,7 @@ function item_records(overrides = {}) {
         }),
         [QUOTE_ITEM]: gridItemRecordFixture({
             uuid: QUOTE_ITEM, item_type: 'content_block', type: 'content_block', content_type: 'quote',
-            text: 'Quoted words', attribution: 'A. Person', is_published: 1, layout: 'media_top',
+            text: 'Quoted words', attribution: 'A. Person', is_published: 1, layout: 'media_top', styles: 'accent1',
             ...MEMBERSHIP, ...(overrides[QUOTE_ITEM] || {}),
         }),
     };
@@ -372,6 +372,7 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
             await page.fill('#button-text-input .ql-editor', 'Visit');
             await page.fill('#button-url-input', 'https://library.du.edu');
             await page.selectOption('#button-size', 'small');
+            await page.check('#item-style-accent1');
             await page.click('#grid-item-save-btn');
 
             await expect.poll(() => state.createCount).toBe(1);
@@ -382,8 +383,36 @@ test.describe('Grid page — item pop-up (item.modal.module)', () => {
                 url: 'https://library.du.edu',
                 size: 'small',
                 title: '',
+                styles: 'accent1',
             });
             expect(state.lastCreatePayload).not.toHaveProperty('is_published');
+            await expect(modal(page)).toBeHidden();
+        });
+
+        test('saves a content block with no style when the exhibit has no accent styles', async ({ page }) => {
+            await stubDashboardDeps(page, {
+                exhibit: { record: exhibitFixture({
+                    uuid: EXHIBIT_UUID,
+                    title: 'Grid host exhibit',
+                    styles: { exhibit: { heading1: { backgroundColor: '#ffffff' }, item1: { backgroundColor: '#ffffff' } } },
+                }) },
+            });
+            const { state } = await open_grid_page(page);
+
+            await page.click('#add-grid-item-btn');
+            await page.click('#grid-item-tab-content-block');
+            await page.selectOption('#content-type', 'button');
+            await page.fill('#button-text-input .ql-editor', 'Visit');
+            await page.fill('#button-url-input', 'https://library.du.edu');
+            await page.selectOption('#button-size', 'small');
+            await expect(page.locator('#grid-item-content-block-styles-card')).toBeHidden();
+            await page.click('#grid-item-save-btn');
+
+            await expect.poll(() => state.createCount).toBe(1);
+            expect(state.lastCreatePayload).toMatchObject({
+                content_type: 'button',
+                styles: null,
+            });
             await expect(modal(page)).toBeHidden();
         });
 

@@ -57,6 +57,7 @@ test.describe('Add grid form (items.add.grid.form.module)', () => {
 
         await page.fill('#grid-text-input .ql-editor', 'My new grid');
         await page.fill('#grid-internal-name-input', 'Staff grid label');
+        await page.check('#item-style-item1');
 
         const postPromise = page.waitForRequest((req) => {
             const u = new URL(req.url());
@@ -68,6 +69,7 @@ test.describe('Add grid form (items.add.grid.form.module)', () => {
         await postPromise;
 
         await expect.poll(() => state.lastCreatePayload).not.toBeNull();
+        expect(state.lastCreatePayload.styles).toBe('item1');
         expect(state.lastCreatePayload.text).toBe('<p>My new grid</p>');
         expect(state.lastCreatePayload.internal_name).toBe('Staff grid label');
         // Common form serializes columns as a string per

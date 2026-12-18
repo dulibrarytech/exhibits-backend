@@ -269,6 +269,7 @@ test.describe('Heading Text is a plain textarea, gate keeps its emphasis', () =>
 
         await page.fill('#item-heading-text-input', 'Chapter One');
         await page.selectOption('#item-heading-type-input', 'heading');
+        await page.check('#item-style-heading1');
         await page.click('#save-heading-btn');
 
         await expect.poll(() => state.createCount).toBeGreaterThan(0);

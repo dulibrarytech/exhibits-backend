@@ -237,6 +237,22 @@ describe('itemsCommonStandardGridFormModule', () => {
             expect(result.styles).toBeNull();
         });
 
+        it('refuses to save and asks for a style when the exhibit has presets but none is picked', () => {
+            set_value('#grid-columns', '3');
+            select_style('');
+
+            const result = globalThis.itemsCommonStandardGridFormModule
+                .get_common_grid_form_fields();
+
+            expect(result).toBe(false);
+            expect(globalThis.domModule.set_alert).toHaveBeenCalledWith(
+                document.querySelector('#message'), 'danger', 'Please select item style',
+            );
+            expect(globalThis.domModule.set_field_error).toHaveBeenCalledWith(
+                '#item-style-options', 'item-style-options-error', 'Please select item style',
+            );
+        });
+
         it('returns false and renders an alert when an unexpected error is thrown', () => {
             // Force the rich text read to throw after the form is in the DOM
             globalThis.rteModule.get_html = vi.fn(() => {
@@ -264,12 +280,12 @@ describe('itemsCommonStandardGridFormModule', () => {
             expect(document.querySelector('#item-style-item2').checked).toBe(true);
         });
 
-        it('falls back to the first preset when the saved key has no matching option', () => {
+        it('clears the choice when the saved key has no matching option', () => {
             select_style('item3');
 
             globalThis.itemsCommonStandardGridFormModule.set_item_style('item999');
 
-            expect(document.querySelector('#item-style-item1').checked).toBe(true);
+            expect(document.querySelector('input[name="styles"]:checked')).toBeNull();
         });
 
         it('is a no-op when the style options are missing', () => {
@@ -279,16 +295,16 @@ describe('itemsCommonStandardGridFormModule', () => {
             ).not.toThrow();
         });
 
-        it('selects the first preset when styles_value is falsy', () => {
+        it('clears the choice when styles_value is falsy', () => {
             for (const falsy of [null, '', undefined]) {
                 select_style('item3');
 
                 globalThis.itemsCommonStandardGridFormModule.set_item_style(falsy);
 
                 expect(
-                    document.querySelector('#item-style-item1').checked,
-                    `expected ${JSON.stringify(falsy)} to select the first preset`,
-                ).toBe(true);
+                    document.querySelector('input[name="styles"]:checked'),
+                    `expected ${JSON.stringify(falsy)} to clear the choice`,
+                ).toBeNull();
             }
         });
     });

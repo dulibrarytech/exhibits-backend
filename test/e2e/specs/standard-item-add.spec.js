@@ -61,6 +61,7 @@ test.describe('Add standard text item form (items.add.standard.item.form.module)
         await expect(page.locator('#save-item-btn')).toBeEnabled();
 
         await page.fill('#item-text-input .ql-editor', 'A new standard text item');
+        await page.check('#item-style-item1');
 
         const postPromise = page.waitForRequest((req) => {
             const u = new URL(req.url());
@@ -75,6 +76,7 @@ test.describe('Add standard text item form (items.add.standard.item.form.module)
         expect(state.lastCreatePayload.text).toBe('<p>A new standard text item</p>');
         expect(state.lastCreatePayload.item_type).toBe('text');
         expect(state.lastCreatePayload.mime_type).toBe('text/plain');
+        expect(state.lastCreatePayload.styles).toBe('item1');
         // Pre-checked radios in the EJS.
         expect(state.lastCreatePayload.layout).toBe('text_only');
         expect(state.lastCreatePayload.media_width).toBe('50');
@@ -88,6 +90,35 @@ test.describe('Add standard text item form (items.add.standard.item.form.module)
         const url = new URL(page.url());
         expect(url.searchParams.get('exhibit_id')).toBe(EXHIBIT_UUID);
         expect(url.searchParams.get('item_id')).toBe('standard-item-uuid-new');
+    });
+
+    test('hides the style choices and saves with no style when the exhibit has no item styles', async ({ page }) => {
+        await stubDashboardDeps(page, {
+            exhibit: {
+                record: exhibitFixture({
+                    uuid: EXHIBIT_UUID,
+                    title: 'Standard host exhibit',
+                    styles: { exhibit: { heading1: { backgroundColor: '#ffffff' } } },
+                }),
+            },
+        });
+        const state = await stubStandardItemApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            newItemId: 'standard-item-uuid-new',
+        });
+
+        await page.goto(`${APP_PATH}/items/standard/text?exhibit_id=${EXHIBIT_UUID}`);
+        await expect(page.locator('#save-item-btn')).toBeEnabled();
+        await expect(page.locator('#item-text-input')).toBeVisible();
+
+        await expect(page.locator('#item-styles-card #margins')).toBeVisible();
+        await expect(page.locator('#item-style-options')).toBeHidden();
+
+        await page.fill('#item-text-input .ql-editor', 'A new standard text item');
+        await page.click('#save-item-btn');
+
+        await expect.poll(() => state.lastCreatePayload).not.toBeNull();
+        expect(state.lastCreatePayload).toMatchObject({ item_type: 'text', styles: null });
     });
 
     test('does not POST when item_id is already present (edit mode guard)', async ({ page }) => {

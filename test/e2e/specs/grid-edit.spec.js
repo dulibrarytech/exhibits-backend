@@ -359,7 +359,9 @@ test.describe('Grid page — grid form (grid.page.module)', () => {
             });
             await page.goto(GRID_PAGE_URL);
             await expect(page.locator('#grid-internal-name-input')).toHaveValue('Sample grid internal name');
-            await expect(page.locator('#item-style-item1')).toBeChecked();
+            if (!('styles' in overrides)) {
+                await expect(page.locator('#item-style-item1')).toBeChecked();
+            }
             return state;
         }
 
@@ -404,15 +406,18 @@ test.describe('Grid page — grid form (grid.page.module)', () => {
             expect(new URL(page.url()).pathname).toBe(`${APP_PATH}/items/grid/items`);
         });
 
-        test('puts back the first preset on a grid saved without a preset', async ({ page }) => {
-            await open_form(page, { styles: '{}' });
+        test('puts back no preset on a grid saved without a preset', async ({ page }) => {
+            await open_form(page, { styles: '{}', margins: 'large' });
+            await expect(page.locator('#margins')).toHaveValue('large');
+            await expect(page.locator('#item-style-options input')).toHaveCount(2);
+            await expect(page.locator('#item-style-options input:checked')).toHaveCount(0);
             await page.check('#item-style-item2');
 
             page.once('dialog', (dialog) => dialog.accept());
             await page.click('#cancel-grid-btn');
 
             await expect(page.locator('#message .alert-success')).toContainText('Changes discarded');
-            await expect(page.locator('#item-style-item1')).toBeChecked();
+            await expect(page.locator('#item-style-options input:checked')).toHaveCount(0);
         });
 
         test('asks before discarding and keeps the changes when the answer is no', async ({ page }) => {

@@ -64,11 +64,11 @@ const itemsCommonVerticalTimelineFormModule = (function () {
             timeline.internal_name = internal_name_value;
             timeline.orientation = get_element_value('#timeline-orientation');
 
-            // Collect the selected style preset (radio "swatch chooser"); None → null.
+            // Collect the selected style preset (radio "swatch chooser"); null when none is picked or offered.
             timeline.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
 
-            // Validate required heading type
-            if (!timeline.styles || timeline.styles.length === 0) {
+            // Validate required style, when there are styles to choose from
+            if ((!timeline.styles || timeline.styles.length === 0) && document.getElementsByName('styles').length > 0) {
                 show_error('Please select item style', '#item-style-options');
                 return false;
             }
@@ -122,6 +122,8 @@ const itemsCommonVerticalTimelineFormModule = (function () {
      * Shows the dropdown group only when at least one option is available.
      */
     async function fetch_and_populate_styles() {
+
+        helperModule.hide_item_style_options('#item-style-options');
 
         const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
 
@@ -220,6 +222,7 @@ const itemsCommonVerticalTimelineFormModule = (function () {
             // Show the styles card
             const card_el = document.querySelector('#item-styles-card');
             if (card_el) card_el.style.display = '';
+            helperModule.show_item_style_options('#item-style-options');
 
         } catch (error) {
             console.error('Failed to fetch exhibit styles:', error.message);

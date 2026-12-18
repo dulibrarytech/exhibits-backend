@@ -49,6 +49,7 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
         // Internal name is required — the form blocks the save without it.
         await page.fill('#timeline-internal-name-input', `${marker}-internal`);
         await page.selectOption('#timeline-orientation', 'horizontal');
+        await page.check('#item-style-item1');
 
         const create_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());
@@ -68,6 +69,7 @@ test.describe('Timelines and timeline items CRUD (live)', () => {
         expect(saved.text).toContain(marker);
         expect(saved.internal_name).toBe(`${marker}-internal`);
         expect(saved.orientation).toBe('horizontal');
+        expect(saved.styles).toBe('item1');
     });
 
     test('updates a timeline through the edit form', async ({ page, request }) => {

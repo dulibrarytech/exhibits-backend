@@ -143,6 +143,27 @@ describe('itemsCommonStandardItemFormModule', () => {
             expect(result).not.toHaveProperty('media_uuid');
         });
 
+        it('sets styles to null when the exhibit has no style presets', () => {
+            document.getElementById('item-style-options').innerHTML = '';
+
+            const result = globalThis.itemsCommonStandardItemFormModule
+                .get_common_standard_item_form_fields();
+
+            expect(result.styles).toBeNull();
+        });
+
+        it('refuses to save and asks for a style when the exhibit has presets but none is picked', () => {
+            select_style('');
+
+            const result = globalThis.itemsCommonStandardItemFormModule
+                .get_common_standard_item_form_fields();
+
+            expect(result).toBe(false);
+            expect(globalThis.domModule.set_field_error).toHaveBeenCalledWith(
+                '#item-style-options', 'item-style-options-error', 'Please select item style',
+            );
+        });
+
         it('returns false and flags the field when text is empty on the text path', () => {
             set_value('#item-text-input', '');
 
@@ -291,12 +312,12 @@ describe('itemsCommonStandardItemFormModule', () => {
             expect(document.querySelector('#item-style-item2').checked).toBe(true);
         });
 
-        it('falls back to the first preset when the saved key has no matching option', () => {
+        it('clears the choice when the saved key has no matching option', () => {
             select_style('item2');
 
             globalThis.itemsCommonStandardItemFormModule.set_item_style('item999');
 
-            expect(document.querySelector('#item-style-item1').checked).toBe(true);
+            expect(document.querySelector('input[name="styles"]:checked')).toBeNull();
         });
     });
 

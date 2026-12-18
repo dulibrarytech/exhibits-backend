@@ -79,6 +79,7 @@ test.describe('Add heading form (items.add.heading.form.module)', () => {
 
         await page.fill('#item-heading-text-input', 'New heading text');
         await page.selectOption('#item-heading-type-input', 'heading');
+        await page.check('#item-style-heading1');
 
         const postPromise = page.waitForRequest((req) =>
             req.url().includes(`/api/v1/exhibits/${EXHIBIT_UUID}/headings`) && req.method() === 'POST'
@@ -91,6 +92,7 @@ test.describe('Add heading form (items.add.heading.form.module)', () => {
         // Heading Text is a plain textarea now — bare string, not <p>-wrapped.
         expect(state.lastCreatePayload.text).toBe('New heading text');
         expect(state.lastCreatePayload.type).toBe('heading');
+        expect(state.lastCreatePayload.styles).toBe('heading1');
 
         // Module redirects to /items/heading/edit?... after success. Wait
         // for the navigation to *commit* rather than the default 'load':
@@ -106,6 +108,39 @@ test.describe('Add heading form (items.add.heading.form.module)', () => {
         const url = new URL(page.url());
         expect(url.searchParams.get('exhibit_id')).toBe(EXHIBIT_UUID);
         expect(url.searchParams.get('item_id')).toBe('heading-uuid-new');
+    });
+
+    test('switching to subheading in an exhibit with no subheading styles hides the style choices and saves with no style', async ({ page }) => {
+        await stubHeadingPageDeps(page, {
+            exhibit: {
+                record: exhibitFixture({
+                    uuid: EXHIBIT_UUID,
+                    title: 'Heading host exhibit',
+                    styles: { exhibit: { heading1: { backgroundColor: '#ffffff' } } },
+                }),
+            },
+        });
+        const state = await stubHeadingRecordsApi(page, {
+            exhibitId: EXHIBIT_UUID,
+            newItemId: 'heading-uuid-new',
+        });
+
+        await page.goto(`${APP_PATH}/items/heading?exhibit_id=${EXHIBIT_UUID}`);
+        await expect(page.locator('#save-heading-btn')).toBeEnabled();
+
+        await page.fill('#item-heading-text-input', 'New subheading text');
+        await page.selectOption('#item-heading-type-input', 'heading');
+        await page.check('#item-style-heading1');
+        await page.selectOption('#item-heading-type-input', 'subheading');
+
+        await expect(page.locator('#item-style-options')).toBeHidden();
+        await expect(page.locator('#item-style-options input')).toHaveCount(0);
+        await expect(page.locator('#item-styles-card #margins')).toBeVisible();
+
+        await page.click('#save-heading-btn');
+
+        await expect.poll(() => state.lastCreatePayload).not.toBeNull();
+        expect(state.lastCreatePayload).toMatchObject({ type: 'subheading', styles: null });
     });
 
     test('does not POST when item_id is already present (edit mode guard)', async ({ page }) => {

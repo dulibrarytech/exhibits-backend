@@ -28,6 +28,7 @@ const content_block_record = (overrides = {}) => gridItemRecordFixture({
     layout: 'media_top',
     title: '',
     text: '',
+    styles: 'accent1',
     ...overrides,
 });
 
@@ -85,6 +86,7 @@ test.describe('Grid content block item pages', () => {
             await page.fill('#button-text-input .ql-editor', 'Visit');
             await page.fill('#button-url-input', 'https://library.du.edu');
             await page.selectOption('#button-size', 'small');
+            await page.check('#item-style-accent1');
             await page.click('#save-item-btn');
 
             await expect.poll(() => state.lastCreatePayload).not.toBeNull();
@@ -94,6 +96,7 @@ test.describe('Grid content block item pages', () => {
                 size: 'small',
                 item_type: 'content_block',
                 type: 'content_block',
+                styles: 'accent1',
             });
             expect(state.lastCreatePayload.text).toContain('Visit');
 

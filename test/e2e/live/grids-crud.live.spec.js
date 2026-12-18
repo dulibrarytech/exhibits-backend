@@ -60,6 +60,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         await page.fill('#grid-text-input .ql-editor', marker);
         // Internal name is required — the form blocks the save without it.
         await page.fill('#grid-internal-name-input', `${marker}-internal`);
+        await page.check('#item-style-item1');
 
         const create_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());
@@ -78,6 +79,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         const saved = JSON.parse(check.body).data;
         expect(saved.text).toContain(marker);
         expect(saved.internal_name).toBe(`${marker}-internal`);
+        expect(saved.styles).toBe('item1');
     });
 
     test('updates a grid through the edit form', async ({ page, request }) => {
@@ -199,6 +201,7 @@ test.describe('Grids and grid items CRUD (live)', () => {
         await page.selectOption('#content-type', 'quote');
         await page.fill('#quote-text-input .ql-editor', marker);
         await page.fill('#quote-attribution-input', 'A. Person');
+        await page.check('#item-style-accent1');
 
         const create_response = page.waitForResponse((resp) => {
             const u = new URL(resp.url());

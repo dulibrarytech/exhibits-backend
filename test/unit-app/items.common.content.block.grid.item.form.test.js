@@ -99,6 +99,7 @@ describe('itemsCommonContentBlockGridItemFormModule', () => {
         });
 
         it('clears an earlier type error once a type is chosen', () => {
+            document.querySelector('input[name="styles"]').checked = true;
             set_value('#content-type', 'quote');
             set_value('#quote-text-input', '<p>Words</p>');
 
@@ -181,12 +182,13 @@ describe('itemsCommonContentBlockGridItemFormModule', () => {
         });
 
         it('fills a form that reads back as the same card', async () => {
-            await form.fill({ content_type: 'card', title: 'Heading', text: 'Body' });
+            await form.fill({ content_type: 'card', title: 'Heading', text: 'Body', styles: 'accent1' });
 
             expect(form.get_common_content_block_item_form_fields()).toMatchObject({
                 content_type: 'card',
                 title: 'Heading',
                 text: 'Body',
+                styles: 'accent1',
             });
         });
 
@@ -279,7 +281,11 @@ describe('itemsCommonContentBlockGridItemFormModule', () => {
             delete globalThis.httpModule;
         });
 
-        it('builds the style choices where it is told and reads only that group', async () => {
+        const load_popup_styles = async (exhibit_styles = {
+            accent1: { backgroundColor: '#111111', color: '#ffffff' },
+            accent2: { backgroundColor: '#222222', color: '#eeeeee' },
+            item1: { color: '#333333' },
+        }) => {
             window.history.pushState({}, '', '/exhibits-dashboard/items/grid/items?exhibit_id=exhibit-1');
             document.body.insertAdjacentHTML('beforeend', `
                 <input type="radio" name="styles" value="item2" checked />
@@ -296,11 +302,7 @@ describe('itemsCommonContentBlockGridItemFormModule', () => {
             globalThis.httpModule = {
                 req: vi.fn(async () => ({
                     status: 200,
-                    data: { data: { styles: { exhibit: {
-                        accent1: { backgroundColor: '#111111', color: '#ffffff' },
-                        accent2: { backgroundColor: '#222222', color: '#eeeeee' },
-                        item1: { color: '#333333' },
-                    } } } },
+                    data: { data: { styles: { exhibit: exhibit_styles } } },
                 })),
             };
 
@@ -309,6 +311,10 @@ describe('itemsCommonContentBlockGridItemFormModule', () => {
                 container: '#popup-style-options',
                 name: 'popup_styles',
             });
+        };
+
+        it('builds the style choices where it is told and reads only that group', async () => {
+            await load_popup_styles();
 
             const radios = Array.from(document.querySelectorAll('#popup-style-options input[type="radio"]'));
 
@@ -327,8 +333,55 @@ describe('itemsCommonContentBlockGridItemFormModule', () => {
 
             form.reset();
 
-            expect(document.querySelector('#popup-style-options input:checked').value).toBe('accent1');
+            expect(document.querySelector('#popup-style-options input:checked')).toBeNull();
             expect(document.querySelector('input[name="styles"][value="item2"]').checked).toBe(true);
+        });
+
+        it('saves with no style when the exhibit has no accent styles, even with item styles on the page', async () => {
+            await load_popup_styles({ item1: { color: '#333333' } });
+
+            expect(document.querySelectorAll('#popup-style-options input')).toHaveLength(0);
+            expect(document.querySelector('#popup-styles-card').style.display).toBe('none');
+
+            set_value('#content-type', 'quote');
+            set_value('#quote-text-input', '<p>Words</p>');
+
+            expect(form.get_common_content_block_item_form_fields()).toMatchObject({
+                content_type: 'quote',
+                styles: null,
+            });
+            expect(globalThis.domModule.set_field_error).not.toHaveBeenCalled();
+        });
+
+        it('asks for a style in its own chooser after an edit, and clears that error once one is picked or on reset', async () => {
+            await load_popup_styles();
+            await form.fill({ content_type: 'emphasis', text: 'Words', styles: 'accent2' });
+            form.reset();
+
+            set_value('#content-type', 'quote');
+            set_value('#quote-text-input', '<p>Words</p>');
+
+            expect(form.get_common_content_block_item_form_fields()).toBe(false);
+            expect(globalThis.domModule.set_field_error).toHaveBeenCalledTimes(1);
+            expect(globalThis.domModule.set_field_error).toHaveBeenCalledWith(
+                '#popup-style-options', 'popup-style-options-error', 'Please select accent style',
+            );
+
+            globalThis.domModule.clear_field_error.mockClear();
+            document.getElementById('item-style-accent1').checked = true;
+
+            expect(form.get_common_content_block_item_form_fields()).toMatchObject({
+                content_type: 'quote',
+                styles: 'accent1',
+            });
+            expect(globalThis.domModule.clear_field_error)
+                .toHaveBeenCalledWith('#popup-style-options', 'popup-style-options-error');
+
+            globalThis.domModule.clear_field_error.mockClear();
+            form.reset();
+
+            expect(globalThis.domModule.clear_field_error)
+                .toHaveBeenCalledWith('#popup-style-options', 'popup-style-options-error');
         });
     });
 });
