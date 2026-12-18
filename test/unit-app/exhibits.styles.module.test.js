@@ -123,6 +123,24 @@ function set_value(selector, value) {
     document.querySelector(selector).value = value;
 }
 
+function use_font_size_dropdown(key, min, max, selected) {
+    const select = document.createElement('select');
+    select.id = `${key}-font-size`;
+
+    for (let i = min; i <= max; i++) {
+        select.add(new Option(String(i), String(i), i === selected, i === selected));
+    }
+
+    document.querySelector(`#${key}-font-size`).replaceWith(select);
+    return select;
+}
+
+function use_default_font(key, font) {
+    const select = document.querySelector(`#${key}-font`);
+    select.add(new Option(font, font, true, true));
+    return select;
+}
+
 function fill_required_sections() {
     for (const key of REQUIRED_SECTIONS) {
         set_value(`#${key}-background-color`, '#ffffff');
@@ -195,11 +213,18 @@ describe('exhibitsStylesModule', () => {
             expect(result.exhibit.heading1.textAlign).toBe('center');
         });
 
-        it('returns empty strings for untouched text fields; margins/textAlign carry the select defaults', () => {
-            // The margins and text-alignment selects have medium/left pre-selected
-            // in the view, so an untouched section still reports those values.
+        it('returns empty strings for an untouched optional section; required sections carry the select defaults', () => {
             const result = globalThis.exhibitsStylesModule.get_styles();
             expect(result.exhibit.heading2).toEqual({
+                backgroundColor: '',
+                accentColor: '',
+                color: '',
+                fontSize: '',
+                fontFamily: '',
+                margins: '',
+                textAlign: '',
+            });
+            expect(result.exhibit.introduction).toEqual({
                 backgroundColor: '',
                 accentColor: '',
                 color: '',
@@ -316,6 +341,195 @@ describe('exhibitsStylesModule', () => {
             expect(document.querySelector('#item1-background-color').value).toBe('');
             expect(document.querySelector('#item1-font-color').value).toBe('');
             expect(document.querySelector('#item1-font').value).toBe('');
+        });
+    });
+
+    describe('set_styles with font size dropdowns', () => {
+
+        function option_values(select) {
+            return Array.from(select.options).map(option => option.value);
+        }
+
+        it('keeps a saved size above the range as an extra, last choice', () => {
+            const select = use_font_size_dropdown('heading1', 32, 40, 36);
+
+            globalThis.exhibitsStylesModule.set_styles({ exhibit: { heading1: { fontSize: '47px' } } });
+
+            expect(select.value).toBe('47');
+            expect(option_values(select)).toEqual(['32', '33', '34', '35', '36', '37', '38', '39', '40', '47']);
+            expect(globalThis.exhibitsStylesModule.get_styles().exhibit.heading1.fontSize).toBe('47px');
+        });
+
+        it('keeps a saved size below the range as the first choice', () => {
+            const select = use_font_size_dropdown('heading1', 32, 40, 36);
+
+            globalThis.exhibitsStylesModule.set_styles({ exhibit: { heading1: { fontSize: '30px' } } });
+
+            expect(select.value).toBe('30');
+            expect(option_values(select)).toEqual(['30', '32', '33', '34', '35', '36', '37', '38', '39', '40']);
+            expect(globalThis.exhibitsStylesModule.get_styles().exhibit.heading1.fontSize).toBe('30px');
+        });
+
+        it('selects a saved size inside the range without adding a choice', () => {
+            const select = use_font_size_dropdown('item1', 18, 20, 18);
+
+            globalThis.exhibitsStylesModule.set_styles({ exhibit: { item1: { fontSize: '19px' } } });
+
+            expect(select.value).toBe('19');
+            expect(option_values(select)).toEqual(['18', '19', '20']);
+        });
+
+        it('does not add the same saved size twice when styles load again', () => {
+            const select = use_font_size_dropdown('item2', 18, 20, 18);
+            const styles = { exhibit: { item2: { fontSize: '24px' } } };
+
+            globalThis.exhibitsStylesModule.set_styles(styles);
+            globalThis.exhibitsStylesModule.set_styles(styles);
+
+            expect(select.value).toBe('24');
+            expect(option_values(select)).toEqual(['18', '19', '20', '24']);
+        });
+
+        it('counts a kept out-of-range size as filled for the required check', () => {
+            fill_required_sections();
+            use_font_size_dropdown('heading1', 32, 40, 36);
+
+            globalThis.exhibitsStylesModule.set_styles({ exhibit: { heading1: { fontSize: '47px' } } });
+            const result = globalThis.exhibitsStylesModule.validate_required();
+
+            expect(result.errors).not.toContain('Heading Style 1: Font Size is required');
+            expect(result.valid).toBe(true);
+        });
+    });
+
+    describe('get_styles keeps saved values the form has no field for', () => {
+
+        function remove_navigation_font_fields() {
+            document.querySelector('#navigation-font-size').remove();
+            document.querySelector('#navigation-font').remove();
+        }
+
+        it('keeps the saved navigation font and size', () => {
+            remove_navigation_font_fields();
+
+            globalThis.exhibitsStylesModule.set_styles({
+                exhibit: {
+                    navigation: { backgroundColor: '#222222', color: '#dddddd', fontFamily: 'Georgia', fontSize: '16px' },
+                },
+            });
+            const navigation = globalThis.exhibitsStylesModule.get_styles().exhibit.navigation;
+
+            expect(navigation.fontFamily).toBe('Georgia');
+            expect(navigation.fontSize).toBe('16px');
+            expect(navigation.backgroundColor).toBe('#222222');
+            expect(navigation.color).toBe('#dddddd');
+        });
+
+        it('still saves what is typed in the fields the form does show', () => {
+            globalThis.exhibitsStylesModule.set_styles({
+                exhibit: { heading1: { fontFamily: 'Arial', fontSize: '36px' } },
+            });
+            set_value('#heading1-font', 'Georgia');
+            set_value('#heading1-font-size', '');
+
+            const heading1 = globalThis.exhibitsStylesModule.get_styles().exhibit.heading1;
+
+            expect(heading1.fontFamily).toBe('Georgia');
+            expect(heading1.fontSize).toBe('');
+        });
+
+        it('does not carry a saved value over to a later load that has none', () => {
+            remove_navigation_font_fields();
+
+            globalThis.exhibitsStylesModule.set_styles({
+                exhibit: { navigation: { fontFamily: 'Georgia', fontSize: '16px' } },
+            });
+            globalThis.exhibitsStylesModule.set_styles({
+                exhibit: { navigation: { backgroundColor: '#222222' } },
+            });
+            const navigation = globalThis.exhibitsStylesModule.get_styles().exhibit.navigation;
+
+            expect(navigation.fontFamily).toBe('');
+            expect(navigation.fontSize).toBe('');
+        });
+
+        it('writes blank for those fields when the latest load had no styles', () => {
+            remove_navigation_font_fields();
+
+            globalThis.exhibitsStylesModule.set_styles({
+                exhibit: { navigation: { fontFamily: 'Georgia', fontSize: '16px' } },
+            });
+            globalThis.exhibitsStylesModule.set_styles(null);
+
+            const navigation = globalThis.exhibitsStylesModule.get_styles().exhibit.navigation;
+
+            expect(navigation.fontFamily).toBe('');
+            expect(navigation.fontSize).toBe('');
+        });
+    });
+
+    describe('get_styles leaves optional presets nobody filled in blank', () => {
+
+        const DEFAULT_FONT = 'Neue Haas Unica W1G';
+
+        function use_form_defaults(key, min, max, selected) {
+            use_font_size_dropdown(key, min, max, selected);
+            use_default_font(key, DEFAULT_FONT);
+        }
+
+        function all_blank(section) {
+            return Object.values(section).every(value => value === '');
+        }
+
+        it('saves an untouched optional preset as blank, though its dropdowns start on a default', () => {
+            use_form_defaults('item2', 18, 20, 18);
+            use_form_defaults('heading2', 32, 40, 36);
+
+            const styles = globalThis.exhibitsStylesModule.get_styles().exhibit;
+
+            expect(document.querySelector('#item2-font-size').value).toBe('18');
+            expect(document.querySelector('#item2-font').value).toBe(DEFAULT_FONT);
+            expect(all_blank(styles.item2)).toBe(true);
+            expect(all_blank(styles.heading2)).toBe(true);
+        });
+
+        it('saves an optional preset with its dropdown values once a color is filled in', () => {
+            use_form_defaults('item2', 18, 20, 18);
+            set_value('#item2-background-color', '#eeeeee');
+
+            const item2 = globalThis.exhibitsStylesModule.get_styles().exhibit.item2;
+
+            expect(item2.backgroundColor).toBe('#eeeeee');
+            expect(item2.fontSize).toBe('18px');
+            expect(item2.fontFamily).toBe(DEFAULT_FONT);
+        });
+
+        it('saves an optional preset whose font size was changed, even with no color', () => {
+            use_form_defaults('item2', 18, 20, 18);
+            set_value('#item2-font-size', '20');
+
+            const item2 = globalThis.exhibitsStylesModule.get_styles().exhibit.item2;
+
+            expect(item2.fontSize).toBe('20px');
+            expect(item2.fontFamily).toBe(DEFAULT_FONT);
+        });
+
+        it('saves an optional preset whose saved size was kept outside the range', () => {
+            use_form_defaults('item2', 18, 20, 18);
+
+            globalThis.exhibitsStylesModule.set_styles({ exhibit: { item2: { fontSize: '24px' } } });
+            const item2 = globalThis.exhibitsStylesModule.get_styles().exhibit.item2;
+
+            expect(item2.fontSize).toBe('24px');
+        });
+
+        it('still saves required presets left at their defaults', () => {
+            use_form_defaults('heading1', 32, 40, 36);
+
+            const heading1 = globalThis.exhibitsStylesModule.get_styles().exhibit.heading1;
+
+            expect(heading1.fontSize).toBe('36px');
+            expect(heading1.fontFamily).toBe(DEFAULT_FONT);
         });
     });
 

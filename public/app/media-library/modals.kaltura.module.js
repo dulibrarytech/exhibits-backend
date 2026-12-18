@@ -258,7 +258,7 @@ const kalturaModalsModule = (function() {
         html += '</div>';
 
         let alt_text_html = '<div class="col-md-6 mb-3">' +
-            '<label class="form-label" for="edit-file-alt-text">Alt Text <span class="badge badge-required">Required</span></label>' +
+            '<label class="form-label" for="kaltura-alt-text">Alt Text <span class="badge badge-required">Required</span></label>' +
             '<input type="text" class="form-control" id="kaltura-alt-text" name="alt_text" value="' + escape_html(alt_text || '') + '" placeholder="Describe the item\'s preview image" required aria-required="true">' +
             '<div class="invalid-feedback">Please provide alt text for accessibility.</div>' +
             '<small class="form-text text-muted"><i class="fa fa-universal-access" style="margin-right: 8px;" aria-hidden="true"></i>Required for accessibility</small>' +

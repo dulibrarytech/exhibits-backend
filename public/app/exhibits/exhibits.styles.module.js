@@ -21,6 +21,7 @@ const exhibitsStylesModule = (function () {
     'use strict';
 
     let obj = {};
+    let saved_styles = {};
 
     /**
      * Style section keys — must match the EJS styleSections array in exhibit-styles.ejs.
@@ -254,6 +255,43 @@ const exhibitsStylesModule = (function () {
         return value.replace(/px$/i, '').trim();
     };
 
+    const set_font_size_value = function (selector, value) {
+        const element = document.querySelector(selector);
+
+        if (!element) {
+            return;
+        }
+
+        if (element.tagName === 'SELECT' && value) {
+            const options = Array.from(element.options);
+
+            if (!options.some(option => option.value === value)) {
+                const next = options.find(option => Number(option.value) > Number(value));
+                element.add(new Option(value, value), next || null);
+            }
+        }
+
+        element.value = value || '';
+    };
+
+    const is_left_at_defaults = function (key) {
+        return Object.values(STYLE_PROPERTIES).every(function (config) {
+            const element = document.querySelector('#' + key + config.suffix);
+
+            if (element === null) {
+                return true;
+            }
+
+            if (element.tagName === 'SELECT') {
+                const options = Array.from(element.options);
+                const start = options.find(option => option.defaultSelected) || options[0];
+                return element.value === (start ? start.value : '');
+            }
+
+            return element.value.trim() === '';
+        });
+    };
+
     // ==================== PUBLIC API ====================
 
     /**
@@ -393,9 +431,22 @@ const exhibitsStylesModule = (function () {
             for (let i = 0; i < STYLE_SECTIONS.length; i++) {
                 const key = STYLE_SECTIONS[i];
                 const section_data = {};
+                const unused = !REQUIRED_SECTIONS.includes(key) && is_left_at_defaults(key);
 
                 for (const [prop, config] of Object.entries(STYLE_PROPERTIES)) {
-                    const raw_value = get_element_value('#' + key + config.suffix);
+                    const selector = '#' + key + config.suffix;
+
+                    if (document.querySelector(selector) === null) {
+                        section_data[prop] = saved_styles[key]?.[prop] ?? '';
+                        continue;
+                    }
+
+                    if (unused) {
+                        section_data[prop] = '';
+                        continue;
+                    }
+
+                    const raw_value = get_element_value(selector);
                     section_data[prop] = config.transform ? config.transform(raw_value) : raw_value;
                 }
 
@@ -420,6 +471,8 @@ const exhibitsStylesModule = (function () {
      *                          Expected shape: { exhibit: { introduction: {...}, navigation: {...}, ... } }
      */
     obj.set_styles = function (styles) {
+
+        saved_styles = {};
 
         try {
 
@@ -446,6 +499,8 @@ const exhibitsStylesModule = (function () {
                 console.warn('No exhibit styles found in styles object');
                 return;
             }
+
+            saved_styles = exhibit_styles;
 
             for (let i = 0; i < STYLE_SECTIONS.length; i++) {
                 const key = STYLE_SECTIONS[i];
@@ -478,7 +533,7 @@ const exhibitsStylesModule = (function () {
 
                 // Font size (strip 'px' for the number input)
                 if (section_data.fontSize) {
-                    set_element_value('#' + key + '-font-size', strip_px(section_data.fontSize));
+                    set_font_size_value('#' + key + '-font-size', strip_px(section_data.fontSize));
                 }
 
                 // Font family

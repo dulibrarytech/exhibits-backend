@@ -301,6 +301,12 @@ test.describe('Kaltura import modal Save (modals.kaltura.module.js — required 
         record_state = await stubCreateRecordApi(page);
     });
 
+    test('the Alt Text label names its field', async ({ page }) => {
+        await open_kaltura_modal(page);
+
+        await expect(page.locator(MODAL).getByLabel('Alt Text')).toHaveAttribute('id', 'kaltura-alt-text');
+    });
+
     test('Save is blocked while Alt Text is empty', async ({ page }) => {
         await open_kaltura_modal(page);
         await setSubjectsWidget(page, MODAL, 'topics_subjects', 'Railroads');
