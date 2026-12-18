@@ -273,13 +273,8 @@ const itemsEditHeadingFormModule = (function () {
             // Set published status
             set_published_status(record.is_published, dom_elements.is_published);
 
-            // Set saved style selection after dropdown is populated
-            // Style keys are simple strings like "heading1"; skip "{}" (prepare_styles default) and legacy JSON blobs
-            if (record.styles && typeof record.styles === 'string'
-                && record.styles.trim() !== '' && !record.styles.startsWith('{')) {
-                await itemsCommonHeadingFormModule.wait_for_styles();
-                itemsCommonHeadingFormModule.set_item_style(record.styles);
-            }
+            // fetch/populate style options
+            await itemsEditHeadingFormModule.fetch_and_populate_styles(record.type, record.styles);
 
             const set_element_value = (selector, value) => {
                 const el = document.querySelector(selector);
@@ -695,6 +690,31 @@ const itemsEditHeadingFormModule = (function () {
         return 'Unable to update heading record. Please try again.';
     }
 
+    obj.fetch_and_populate_styles = async function(type, styles) {
+        if (typeof type !== 'string') {
+            type = type?.target?.value;
+        }
+
+        if (['heading', 'subheading'].includes(type)) {
+            await itemsCommonHeadingFormModule.fetch_and_populate_styles(type);
+
+            if (!styles) {
+                // Fetch record data
+                const record = await get_item_heading_record();
+                styles = record.styles
+            }
+
+            // Set saved style selection after dropdown is populated
+            // Style keys are simple strings like "heading1"; skip "{}" (prepare_styles default) and legacy JSON blobs
+            if (styles && typeof styles === 'string'
+                && styles.trim() !== '' && !styles.startsWith('{')) {
+                console.log(styles)
+                await itemsCommonHeadingFormModule.wait_for_styles();
+                itemsCommonHeadingFormModule.set_item_style(styles);
+            }
+        }
+    };
+
     obj.init = async function () {
 
         try {
@@ -709,6 +729,8 @@ const itemsEditHeadingFormModule = (function () {
             domModule.on('#save-heading-btn', 'click', await itemsEditHeadingFormModule.update_item_heading_record);
             await display_edit_record();
 
+            // recreate styles options when selecting heading type
+            domModule.on('#item-heading-type-input', 'change', itemsEditHeadingFormModule.fetch_and_populate_styles);
         } catch (error) {
             domModule.set_alert(document.querySelector('#message'), 'danger', error.message);
         }

@@ -85,6 +85,12 @@ const itemsCommonHeadingFormModule = (function () {
 
             // Collect the selected style preset (radio "swatch chooser"); None → null.
             item_heading.styles = helperModule.get_checked_radio_button(document.getElementsByName('styles'));
+
+            // Validate required heading type
+            if (!item_heading.styles || item_heading.styles.length === 0) {
+                show_error('Please select heading style', '#item-style-options');
+                return false;
+            }
             
             item_heading.margins = get_element_value('#margins');
             item_heading.text_alignment = get_element_value('#text-align');
@@ -112,10 +118,16 @@ const itemsCommonHeadingFormModule = (function () {
     /**
      * Human-readable labels for heading style keys
      */
-    const STYLE_KEY_LABELS = {
+    const HEADING_STYLE_KEY_LABELS = {
         'heading1': 'Heading Style 1',
         'heading2': 'Heading Style 2',
         'heading3': 'Heading Style 3'
+    };
+
+    const SUBHEADING_STYLE_KEY_LABELS = {
+        'subheading1': 'Subheading Style 1',
+        'subheading2': 'Subheading Style 2',
+        'subheading3': 'Subheading Style 3'
     };
 
     /**
@@ -133,7 +145,7 @@ const itemsCommonHeadingFormModule = (function () {
      * with any defined heading style presets from tbl_exhibits.styles.
      * Shows the dropdown group only when at least one option is available.
      */
-    async function fetch_and_populate_styles() {
+    obj.fetch_and_populate_styles = async (type) => {
 
         const exhibit_id = helperModule.get_parameter_by_name('exhibit_id');
 
@@ -202,7 +214,7 @@ const itemsCommonHeadingFormModule = (function () {
 
             for (const [key, value] of Object.entries(style_root)) {
 
-                if (!key.startsWith('heading')) continue;
+                if (!key.startsWith(type)) continue;
                 if (!has_style_values(value)) continue;
 
                 exhibit_style_map[key] = value;
@@ -216,7 +228,7 @@ const itemsCommonHeadingFormModule = (function () {
 
             // Render the style presets as a radio swatch chooser.
             const sorted_keys = Object.keys(exhibit_style_map).sort();
-            helperModule.build_item_style_swatch_options('#item-style-options', sorted_keys, exhibit_style_map, STYLE_KEY_LABELS);
+            helperModule.build_item_style_swatch_options('#item-style-options', sorted_keys, exhibit_style_map, type === 'heading' ? HEADING_STYLE_KEY_LABELS : SUBHEADING_STYLE_KEY_LABELS);
 
             // Show the styles card
             const card_el = document.querySelector('#item-styles-card');
@@ -259,9 +271,6 @@ const itemsCommonHeadingFormModule = (function () {
             navModule.init();
 
             helperModule.show_form();
-
-            // Fetch and populate styles dropdown
-            styles_promise = fetch_and_populate_styles();
 
         } catch (error) {
             domModule.set_alert(document.querySelector('#message'), 'danger', error.message);
