@@ -361,9 +361,9 @@ const kalturaModalsModule = (function() {
                 subjects_valid = repoSubjectsModule.validate_required_fields(card);
             }
 
-            // if (!form.checkValidity() || !subjects_valid) {
-            //     return;
-            // }
+            if (!form.checkValidity() || !subjects_valid) {
+                return;
+            }
 
             // Collect form data
             const name = form.querySelector('.kaltura-name')?.value?.trim() || '';

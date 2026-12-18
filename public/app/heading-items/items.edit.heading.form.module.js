@@ -708,7 +708,6 @@ const itemsEditHeadingFormModule = (function () {
             // Style keys are simple strings like "heading1"; skip "{}" (prepare_styles default) and legacy JSON blobs
             if (styles && typeof styles === 'string'
                 && styles.trim() !== '' && !styles.startsWith('{')) {
-                console.log(styles)
                 await itemsCommonHeadingFormModule.wait_for_styles();
                 itemsCommonHeadingFormModule.set_item_style(styles);
             }

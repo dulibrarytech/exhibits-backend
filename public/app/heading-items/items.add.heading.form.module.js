@@ -155,6 +155,8 @@ const itemsAddHeadingFormModule = (function () {
 
         if (['heading', 'subheading'].includes(val)) {
             itemsCommonHeadingFormModule.fetch_and_populate_styles(val);
+        } else {
+            helperModule.hide_item_style_options('#item-style-options');
         }
     };
 

@@ -12,6 +12,7 @@ const {
     stubRepoMetadataApi,
     kalturaEntryFixture,
 } = require('../fixtures/api-stubs');
+const { setSubjectsWidget, ensureSelectValue } = require('../live/fixtures/live-ui');
 
 const APP_PATH = process.env.APP_PATH || '/exhibits-dashboard';
 
@@ -252,5 +253,101 @@ test.describe('Media library Kaltura entry lookup (kaltura.service.module.js —
         // would still be display:block from show_thumbnail().
         await expect(page.locator('#kaltura-thumbnail-container'))
             .toBeHidden();
+    });
+});
+
+test.describe('Kaltura import modal Save (modals.kaltura.module.js — required fields)', () => {
+
+    const MODAL = '#kaltura-media-modal';
+    const SAVE_BUTTON = `${MODAL} .btn-save-kaltura-item`;
+    let record_state;
+
+    async function stubCreateRecordApi(page) {
+        const state = { postCount: 0, lastPayload: null };
+
+        await page.route(new RegExp(`${APP_PATH}/api/v1/media/library(?:\\?.*)?$`), (route) => {
+            if (route.request().method() !== 'POST') {
+                return route.fallback();
+            }
+            state.postCount += 1;
+            state.lastPayload = route.request().postDataJSON();
+            return route.fulfill({
+                status: 201,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true, message: 'Media record created successfully.', data: 1 }),
+            });
+        });
+
+        return state;
+    }
+
+    async function open_kaltura_modal(page) {
+        await page.goto(`${APP_PATH}/media/library`);
+        await switchToKalturaTab(page);
+        await page.fill('#audio-video', '0_kaltura1');
+        await page.click('#kaltura-btn');
+        await expect(page.locator(MODAL)).toBeVisible();
+        await expect(page.locator(`${MODAL} #kaltura-description-0-rte .ql-editor`))
+            .toHaveText('Sample Kaltura description');
+    }
+
+    test.beforeEach(async ({ page }) => {
+        await seedAuth(page);
+        await stubMediaPageDeps(page);
+        await stubMediaLibraryListApi(page, { records: [] });
+        await stubMediaDuplicateCheckApi(page, { exists: false });
+        await stubKalturaEntryApi(page, { data: kalturaEntryFixture() });
+        await stubRepoMetadataApi(page);
+        record_state = await stubCreateRecordApi(page);
+    });
+
+    test('Save is blocked while Alt Text is empty', async ({ page }) => {
+        await open_kaltura_modal(page);
+        await setSubjectsWidget(page, MODAL, 'topics_subjects', 'Railroads');
+        await setSubjectsWidget(page, MODAL, 'genre_form_subjects', 'Photographs');
+        await ensureSelectValue(page, '#kaltura-item-type-0');
+
+        await page.click(SAVE_BUTTON);
+
+        await expect(page.locator('#kaltura-alt-text ~ .invalid-feedback')).toBeVisible();
+        await expect(page.locator(SAVE_BUTTON)).toBeEnabled();
+        await page.waitForTimeout(300);
+        expect(record_state.postCount).toBe(0);
+    });
+
+    test('Save is blocked while Genre/Form is empty', async ({ page }) => {
+        await open_kaltura_modal(page);
+        await page.fill('#kaltura-alt-text', 'Still from the video');
+        await setSubjectsWidget(page, MODAL, 'topics_subjects', 'Railroads');
+        await ensureSelectValue(page, '#kaltura-item-type-0');
+
+        await page.click(SAVE_BUTTON);
+
+        await expect(page.locator(`${MODAL} .ms-widget.is-invalid`)).toHaveCount(1);
+        await expect(page.locator(`${MODAL} .ms-widget.is-invalid input[name="genre_form_subjects"]`)).toHaveCount(1);
+        await expect(page.locator(SAVE_BUTTON)).toBeEnabled();
+        await page.waitForTimeout(300);
+        expect(record_state.postCount).toBe(0);
+    });
+
+    test('Save posts the record once every required field is filled', async ({ page }) => {
+        await open_kaltura_modal(page);
+        await page.fill('#kaltura-alt-text', 'Still from the video');
+        await setSubjectsWidget(page, MODAL, 'topics_subjects', 'Railroads');
+        await setSubjectsWidget(page, MODAL, 'genre_form_subjects', 'Photographs');
+        await ensureSelectValue(page, '#kaltura-item-type-0');
+
+        await page.click(SAVE_BUTTON);
+
+        await expect.poll(() => record_state.postCount).toBe(1);
+        expect(record_state.lastPayload).toMatchObject({
+            name: 'Sample Kaltura video',
+            kaltura_entry_id: '0_kaltura1',
+            alt_text: 'Still from the video',
+            topics_subjects: 'Railroads',
+            genre_form_subjects: 'Photographs',
+            ingest_method: 'kaltura',
+        });
+        expect(record_state.lastPayload.description).toContain('Sample Kaltura description');
     });
 });

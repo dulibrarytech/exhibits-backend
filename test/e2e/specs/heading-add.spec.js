@@ -143,6 +143,27 @@ test.describe('Add heading form (items.add.heading.form.module)', () => {
         expect(state.lastCreatePayload).toMatchObject({ type: 'subheading', styles: null });
     });
 
+    test('keeps the style choices hidden until a heading type is picked, and again when the type is cleared', async ({ page }) => {
+        await stubHeadingRecordsApi(page, { exhibitId: EXHIBIT_UUID });
+
+        await page.goto(`${APP_PATH}/items/heading?exhibit_id=${EXHIBIT_UUID}`);
+        await expect(page.locator('#save-heading-btn')).toBeEnabled();
+        await expect(page.locator('#item-styles-card #margins')).toBeVisible();
+
+        await expect(page.locator('#item-styles-card .badge-required')).toBeHidden();
+        await expect(page.locator('#item-style-options input')).toHaveCount(0);
+
+        await page.selectOption('#item-heading-type-input', 'heading');
+
+        await expect(page.locator('#item-styles-card .badge-required')).toBeVisible();
+        await expect(page.locator('#item-style-heading1')).toBeVisible();
+
+        await page.selectOption('#item-heading-type-input', { label: 'Select From Menu' });
+
+        await expect(page.locator('#item-styles-card .badge-required')).toBeHidden();
+        await expect(page.locator('#item-style-options input')).toHaveCount(0);
+    });
+
     test('does not POST when item_id is already present (edit mode guard)', async ({ page }) => {
         const state = await stubHeadingRecordsApi(page, { exhibitId: EXHIBIT_UUID });
 
