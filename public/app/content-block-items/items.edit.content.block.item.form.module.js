@@ -503,6 +503,7 @@ const itemsEditContentBlockFormModule = (function () {
 
                 // Refresh the display with updated data instead of reloading
                 await refresh_record_display();
+                helperModule.mark_form_saved();
 
                 // Auto-dismiss success message after a delay
                 setTimeout(() => {

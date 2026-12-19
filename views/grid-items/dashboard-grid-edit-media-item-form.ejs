@@ -116,7 +116,7 @@
     const cancel_exhibit_btn = document.getElementById('cancel-exhibit-btn');
 
     cancel_exhibit_btn.addEventListener('click', function () {
-        const has_unsaved_changes = check_for_unsaved_changes();
+        const has_unsaved_changes = helperModule.has_unsaved_changes();
         if (has_unsaved_changes) {
             const confirm_cancel = confirm('Discard unsaved changes and return to the exhibit grid item list?');
             if (!confirm_cancel) return;
@@ -124,11 +124,6 @@
         // Redirect
         window.location.href = `/exhibits-dashboard/items/grid/items?exhibit_id=${exhibit_id}&grid_id=${grid_id}`;
     });
-
-    function check_for_unsaved_changes() {
-        const inputs = document.querySelectorAll('input, textarea, select');
-        return Array.from(inputs).some(input => input.defaultValue !== input.value);
-    }
 
 </script>
 </body>

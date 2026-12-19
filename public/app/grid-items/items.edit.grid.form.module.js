@@ -107,6 +107,7 @@ const itemsEditGridFormModule = (function () {
 
                 // Refresh the display with updated data instead of reloading
                 await display_edit_record();
+                helperModule.mark_form_saved();
 
                 // Auto-dismiss success message after a delay
                 setTimeout(() => {

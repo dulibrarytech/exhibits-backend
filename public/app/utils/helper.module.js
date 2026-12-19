@@ -1339,6 +1339,41 @@ const helperModule = (function () {
         }
     };
 
+    let unsaved_changes_baseline = null;
+
+    function read_page_fields() {
+
+        const outside_modals = element => element.closest('.modal') === null;
+
+        const fields = Array.from(document.querySelectorAll('input, select, textarea'))
+            .filter(outside_modals)
+            .map(field => field.type === 'checkbox' || field.type === 'radio' ? field.checked : field.value);
+
+        const editors = typeof rteModule === 'undefined' ? [] : Array.from(document.querySelectorAll('[data-rte]'))
+            .filter(outside_modals)
+            .map(editor => rteModule.get_html(editor.id));
+
+        return JSON.stringify([fields, editors]);
+    }
+
+    function take_unsaved_changes_baseline(event) {
+        if (unsaved_changes_baseline === null && event.isTrusted === true) {
+            unsaved_changes_baseline = read_page_fields();
+        }
+    }
+
+    document.addEventListener('pointerdown', take_unsaved_changes_baseline, true);
+    document.addEventListener('keydown', take_unsaved_changes_baseline, true);
+    document.addEventListener('beforeinput', take_unsaved_changes_baseline, true);
+
+    obj.has_unsaved_changes = function () {
+        return unsaved_changes_baseline !== null && read_page_fields() !== unsaved_changes_baseline;
+    };
+
+    obj.mark_form_saved = function () {
+        unsaved_changes_baseline = read_page_fields();
+    };
+
     return obj;
 
 }());

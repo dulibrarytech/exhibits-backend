@@ -824,6 +824,8 @@ const exhibitsEditFormModule = (function () {
                 show_message('warning', 'Record updated, but form refresh failed. Please reload the page.', 'fa-exclamation');
             }
 
+            helperModule.mark_form_saved();
+
             // Clear success message after delay
             timeout_id = setTimeout(() => {
                 if (message_el) {
